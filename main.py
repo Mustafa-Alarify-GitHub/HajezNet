@@ -26,24 +26,7 @@ from ui.main_window import MainWindow
 from ui.i18n.translator import Translator
 from db.storage import Storage
 
-SINGLE_INSTANCE_MUTEX_NAME = "HajezNet_SingleInstance_Mutex_2026"
-
-
-def acquire_single_instance_mutex():
-    """Uses win32event to ensure only one instance of HajezNet runs."""
-    try:
-        import win32event
-        import win32api
-        import winerror
-
-        mutex = win32event.CreateMutex(None, False, SINGLE_INSTANCE_MUTEX_NAME)
-        if win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS:
-            logger.warning("Another instance of HajezNet is already running.")
-            return None
-        return mutex
-    except Exception as e:
-        logger.debug(f"Mutex creation note: {e}")
-        return True
+from core.instance import acquire_instance as acquire_single_instance_mutex
 
 
 def main():

@@ -3,7 +3,7 @@
    ========================================================================== */
 
 QWidget {
-    background-color: #F8F9FA;
+    background-color: #F2F5FA;
     color: #1A1A1A;
     font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, "Tahoma", sans-serif;
     font-size: 13px;
@@ -13,12 +13,12 @@ QWidget {
 }
 
 QMainWindow, QDialog {
-    background-color: #F3F3F3;
+    background-color: #EFF4FA;
 }
 
 QFrame.card {
     background-color: #FFFFFF;
-    border: 1px solid #E5E5E5;
+    border: 1px solid #D4DFED;
     border-radius: 8px;
     padding: 12px;
 }
@@ -34,7 +34,7 @@ QFrame#headerFrame {
 }
 
 QListWidget.sidebar {
-    background-color: #F0F0F0;
+    background-color: #E8EFF9;
     border: none;
     border-right: 1px solid #E0E0E0;
     outline: none;
@@ -52,7 +52,7 @@ QListWidget.sidebar::item {
 }
 
 QListWidget.sidebar::item:hover {
-    background-color: #E5E5E5;
+    background-color: #D4DFED;
     color: #000000;
 }
 
@@ -144,9 +144,9 @@ QTableWidget, QTableView {
     background-color: #FFFFFF;
     alternate-background-color: #FAFAFA;
     color: #1A1A1A;
-    border: 1px solid #E5E5E5;
+    border: 1px solid #D4DFED;
     border-radius: 6px;
-    gridline-color: #F0F0F0;
+    gridline-color: #E8EFF9;
     selection-background-color: rgba(0, 103, 192, 0.15);
     selection-color: #000000;
     outline: none;
@@ -156,7 +156,7 @@ QTableWidget::item, QTableView::item {
     background-color: #FFFFFF;
     color: #2A2A2A;
     padding: 6px 10px;
-    border-bottom: 1px solid #F0F0F0;
+    border-bottom: 1px solid #E8EFF9;
 }
 
 QTableWidget::item:alternate, QTableView::item:alternate {
@@ -168,7 +168,7 @@ QTableWidget::item:hover, QTableView::item:hover {
 }
 
 QHeaderView::section {
-    background-color: #F8F9FA;
+    background-color: #F2F5FA;
     color: #666666;
     padding: 8px 10px;
     border: none;
@@ -216,3 +216,38 @@ QLabel.badge-red {
     font-size: 11px;
     font-weight: 600;
 }
+
+QLabel { background: transparent; }
+QFrame#navigationRail { background: #e8eff9; border-right: 1px solid #d2deed; }
+QListWidget.sidebar { background: transparent; border: none; padding: 0; }
+QListWidget.sidebar::item:selected { background: #deebfb; color: #155597; }
+QFrame#metricCard { background: #ffffff; border: 1px solid #d2deed; border-radius: 12px; }
+QLabel#metricValue { font-size: 20px; font-weight: 700; }
+QLabel#col_session, QLabel#active_apps, QLabel#session_dl, QLabel#session_ul {
+    background: #deebfb; color: #155597; border-radius: 10px; font-size: 23px;
+}
+QLabel#session_dl { background: #d9f3e9; color: #167150; }
+QLabel#col_session, QLabel#active_apps { background: #e9e4fa; color: #66509b; }
+QWidget#floatingContainer { background: #ffffff; border: 1px solid #c9d7e7; border-radius: 10px; }
+QLabel#floating_dl { color: #13744b; font-size: 11px; font-weight: 600; }
+QLabel#floating_ul { color: #1765a3; font-size: 11px; font-weight: 600; }
+QLabel#floating_total { color: #435674; font-size: 11px; font-weight: 600; }
+QFrame#processPanel { background: #ffffff; border: 1px solid #d2deed; border-radius: 12px; }
+
+QFrame#caption { background: #e4edfa; border-bottom: 1px solid #cad7e9; }
+QFrame#caption QLabel { color: #142843; font-weight: 600; }
+QPushButton#captionButton, QPushButton#closeCaption { background: transparent; color: #142843; padding: 0; min-height: 0; border: none; border-radius: 0; font-size: 18px; }
+QPushButton#captionButton:hover { background: #cee3ff; }
+QPushButton#closeCaption:hover { background: #c3404e; color: white; }
+QFrame#headerFrame { background: #eff4fb; border: none; padding: 4px 0 0 0; }
+QFrame#headerFrame QPushButton { min-height: 22px; }
+QFrame#headerFrame QLabel { border-radius: 9px; padding: 8px 14px; font-weight: 650; font-size: 13px; }
+QFrame#navigationRail { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #eff4fb,stop:1 #eaf1fc); }
+QListWidget.sidebar::item:selected { background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #cee3ff,stop:1 #ffffff); color: #142843; border-left: 3px solid #258fff; }
+QFrame#metricCard { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #e4edfa,stop:1 #ffffff); }
+QFrame#detailsPanel { padding: 2px; background: #e4edfa; border: 1px solid #cad7e9; border-radius: 12px; }
+QTableWidget#processTable { border: none; }
+QTableWidget#processTable::item { padding: 3px 7px; border: none; }
+QPushButton#displayControl { padding: 3px; font-size: 18px; }
+QPushButton#displayControl:checked { background: #cee3ff; border-color: #4582c6; }
+QLabel#usageSummary { border: 1px solid #cbd9e7; border-radius: 8px; padding: 4px 12px; color: #225c91; }

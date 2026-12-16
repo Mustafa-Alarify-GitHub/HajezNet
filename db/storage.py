@@ -7,6 +7,8 @@ Provides thread-safe persistence for:
 - Settings & system backups
 """
 
+from contextlib import contextmanager
+from typing import Iterator
 import sqlite3
 import os
 import json
@@ -34,13 +36,17 @@ class Storage:
             cls._instance = Storage(db_path)
         return cls._instance
 
-    def _get_connection(self) -> sqlite3.Connection:
+    @contextmanager
+    def _get_connection(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(self.db_path, timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        # Enable WAL mode for high concurrency
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
-        return conn
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=FULL;")
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def _init_db(self):
         """Create tables and indexes if they do not exist."""
@@ -113,6 +119,11 @@ class Storage:
             """)
 
             conn.commit()
+            conn.execute("""CREATE TABLE IF NOT EXISTS firewall_events (
+                id INTEGER PRIMARY KEY, at TEXT NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL,
+                source TEXT NOT NULL, network TEXT NOT NULL, action TEXT NOT NULL, direction TEXT NOT NULL
+            )""")
+            conn.execute("CREATE INDEX IF NOT EXISTS firewall_event_name ON firewall_events(name, id)")
             logger.info(f"Database initialized at {self.db_path}")
 
     # ==========================================
@@ -404,6 +415,43 @@ class Storage:
     # ==========================================
     # System Backups (Windows Services & Registry)
     # ==========================================
+
+    def record_firewall(self, rule, action):
+        with self._get_connection() as conn:
+            conn.execute("INSERT INTO firewall_events(at,name,path,source,network,action,direction) VALUES (?,?,?,?,?,?,?)",
+                         (datetime.now().astimezone().isoformat(timespec="seconds"), rule["name"], rule["app"],
+                          rule["source"], rule.get("network", ""), action, rule["direction"]))
+
+    def record_reset_removals(self):
+        with self._get_connection() as conn:
+            conn.execute("""INSERT INTO firewall_events(at,name,path,source,network,action,direction)
+                SELECT ?,name,path,source,network,'removed',direction FROM firewall_events
+                WHERE action='added' AND id IN (SELECT MAX(id) FROM firewall_events GROUP BY name)""",
+                (datetime.now().astimezone().isoformat(timespec="seconds"),))
+
+    def firewall_history(self):
+        with self._get_connection() as conn:
+            return [dict(row) for row in conn.execute("SELECT * FROM firewall_events ORDER BY id DESC")]
+
+    def backup_names(self):
+        with self._get_connection() as conn:
+            return [row[0] for row in conn.execute("SELECT component FROM system_backups WHERE backup_data != '{}'")]
+
+    def deactivate_network_rules(self):
+        with self._get_connection() as conn:
+            conn.execute("DELETE FROM app_settings WHERE key IN ('saver_trial','saver_exceptions','saver_source','saver_skipped','saver_confirmed_once')")
+            conn.execute("DELETE FROM app_rules")
+            conn.execute("UPDATE network_profiles SET is_hotspot=0, auto_limit_dl_kbps=0, auto_limit_ul_kbps=0")
+            conn.execute("INSERT OR REPLACE INTO app_settings VALUES ('whitelist_mode_enabled', 'false')")
+
+    def remember_original(self, component, data):
+        with self._get_connection() as conn:
+            conn.execute("INSERT OR IGNORE INTO system_backups VALUES (?, ?, ?)",
+                         (component, json.dumps(data), datetime.now().isoformat()))
+
+    def forget_original(self, component):
+        with self._get_connection() as conn:
+            conn.execute("DELETE FROM system_backups WHERE component=?", (component,))
 
     def save_system_backup(self, component: str, data: Dict[str, Any]):
         now = datetime.now().isoformat()

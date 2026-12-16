@@ -18,10 +18,11 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
     QLineEdit, QPushButton, QLabel, QSplitter, QHeaderView, QMenu,
     QMessageBox, QDialog, QSpinBox, QComboBox, QFormLayout, QFrame,
-    QAbstractItemView
+    QAbstractItemView, QListView, QStackedWidget, QButtonGroup, QStyle
 )
 from PySide6.QtGui import QIcon, QColor, QFont
 
+from ui.widgets.dashboard import Waves, TrafficCell, symbol_icon
 from ui.i18n.translator import Translator
 from core.firewall import FirewallManager
 from core.process_mapper import ProcessMapper
@@ -91,6 +92,7 @@ class MonitorView(QWidget):
         self.storage = Storage.get_instance()
         self.process_mapper = ProcessMapper.get_instance()
 
+        self.samples = {}
         self._cached_data: List[Dict[str, Any]] = []
         self._selected_item_data: Optional[Dict[str, Any]] = None
 
@@ -100,7 +102,36 @@ class MonitorView(QWidget):
     def _init_ui(self):
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(16, 16, 16, 16)
-        main_layout.setSpacing(12)
+        main_layout.setSpacing(18)
+
+        summary = QHBoxLayout()
+        summary.setSpacing(14)
+        self.metrics = {}
+        for key, symbol in (("col_session", "▥"), ("session_ul", "↑"), ("session_dl", "↓"), ("active_apps", "▧")):
+            card = Waves({"session_dl": "#21bd82", "session_ul": "#258bef"}.get(key, "#836ade"))
+            card.setMinimumHeight(94)
+            card.setObjectName("metricCard")
+            layout = QHBoxLayout(card)
+            icon = QLabel()
+            code, color = {"col_session": (0xe9ec, "#a38dff"), "active_apps": (0xe81e, "#909fff"),
+                           "session_ul": (0xe74a, "#58afff"), "session_dl": (0xe74b, "#54d79a")}[key]
+            icon.setPixmap(symbol_icon(code, color, 26).pixmap(26, 26))
+            icon.setObjectName(key)
+            icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            icon.setFixedSize(48, 48)
+            layout.addWidget(icon)
+            layout.addStretch()
+            labels = QVBoxLayout()
+            caption = QLabel()
+            value = QLabel("0" if key == "active_apps" else "0 B")
+            value.setObjectName("metricValue")
+            for label in (caption, value):
+                label.setAlignment(Qt.AlignmentFlag.AlignRight)
+                labels.addWidget(label)
+            layout.addLayout(labels)
+            self.metrics[key] = (caption, value)
+            summary.addWidget(card, 1)
+        main_layout.addLayout(summary)
 
         # Top Bar: Search & Action Filters
         top_bar = QHBoxLayout()
@@ -109,9 +140,33 @@ class MonitorView(QWidget):
         self.search_edit.setPlaceholderText(self.translator.tr("search_placeholder"))
         self.search_edit.textChanged.connect(self._apply_filter)
         self.search_edit.setClearButtonEnabled(True)
-        top_bar.addWidget(self.search_edit)
+        self.search_edit.setMaximumWidth(340)
+        self.search_edit.setMinimumWidth(140)
+        self.search_edit.addAction(symbol_icon(0xe721, "#889db9"),
+                                   QLineEdit.ActionPosition.LeadingPosition)
+        top_bar.addWidget(self.search_edit, 1)
 
-        main_layout.addLayout(top_bar)
+        top_bar.addStretch()
+        self.filter_combo = QComboBox()
+        for key in ("filter_all", "filter_blocked", "filter_limited"):
+            self.filter_combo.addItem("", key)
+        self.filter_combo.currentIndexChanged.connect(self._apply_filter)
+        top_bar.addWidget(self.filter_combo)
+        self.display_buttons = QButtonGroup(self)
+        for mode, glyph in ((1, "⊞"), (0, "☷")):
+            button = QPushButton(glyph)
+            button.setObjectName("displayControl")
+            button.setFixedWidth(36)
+            button.setCheckable(True)
+            self.display_buttons.addButton(button, mode)
+            button.setChecked(mode == 0)
+            top_bar.addWidget(button)
+        self.refresh_button = QPushButton("⟳")
+        self.refresh_button.setObjectName("displayControl")
+        self.refresh_button.setFixedWidth(36)
+        self.refresh_button.clicked.connect(self._apply_filter)
+        top_bar.addWidget(self.refresh_button)
+
 
         # Splitter: Table on top, Details panel on bottom
         splitter = QSplitter(Qt.Orientation.Vertical)
@@ -119,18 +174,22 @@ class MonitorView(QWidget):
         # Table Container
         self.table = QTableWidget()
         self.table.setColumnCount(8)
+        self.table.setObjectName("processTable")
+        for col in (3, 4, 7):
+            self.table.setItemDelegateForColumn(col, TrafficCell(self.table))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(36)
-        self.table.setAlternatingRowColors(False)
+        self.table.verticalHeader().setDefaultSectionSize(32)
+        self.table.setAlternatingRowColors(True)
+        self.table.setShowGrid(False)
         self.table.setIconSize(QSize(20, 20))
 
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)  # App Name
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)  # PID
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)  # Service
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)  # PID
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)  # Service
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)  # DL Speed
         header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)  # UL Speed
         header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)  # Session
@@ -141,10 +200,30 @@ class MonitorView(QWidget):
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._show_context_menu)
 
-        splitter.addWidget(self.table)
+        panel = QFrame()
+        panel.setObjectName("processPanel")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.addLayout(top_bar)
+        views = QStackedWidget()
+        views.addWidget(self.table)
+        self.tiles = QListView()
+        self.tiles.setViewMode(QListView.ViewMode.IconMode)
+        self.tiles.setMovement(QListView.Movement.Static)
+        self.tiles.setResizeMode(QListView.ResizeMode.Adjust)
+        self.tiles.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tiles.setGridSize(QSize(140, 68))
+        self.tiles.setIconSize(QSize(24, 24))
+        self.tiles.setModel(self.table.model())
+        self.tiles.setSelectionModel(self.table.selectionModel())
+        self.tiles.clicked.connect(lambda index: self.table.selectRow(index.row()))
+        views.addWidget(self.tiles)
+        self.display_buttons.idClicked.connect(views.setCurrentIndex)
+        panel_layout.addWidget(views)
+        splitter.addWidget(panel)
 
         # Bottom Panel: Connection Details & App Actions
         self.details_panel = QFrame()
+        self.details_panel.setObjectName("detailsPanel")
         self.details_panel.setProperty("class", "card")
         details_layout = QVBoxLayout(self.details_panel)
         details_layout.setContentsMargins(10, 8, 10, 8)
@@ -154,6 +233,12 @@ class MonitorView(QWidget):
 
         self.lbl_details_title = QLabel(self.translator.tr("details_title"))
         self.lbl_details_title.setStyleSheet("font-weight: bold; font-size: 13px;")
+        self.details_toggle = QPushButton("⌄")
+        self.details_toggle.setObjectName("displayControl")
+        self.details_toggle.setFixedWidth(26)
+        self.details_toggle.setCheckable(True)
+        self.details_toggle.setChecked(True)
+        details_header_row.addWidget(self.details_toggle)
         details_header_row.addWidget(self.lbl_details_title)
         details_header_row.addStretch()
 
@@ -188,7 +273,29 @@ class MonitorView(QWidget):
         self.conn_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.conn_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.conn_table.setMaximumHeight(150)
+        self.details_toggle.toggled.connect(self.conn_table.setVisible)
+        self.details_toggle.toggled.connect(lambda expanded: self.details_toggle.setText("⌄" if expanded else "›"))
+        for button, code in ((self.btn_block, 0xe733), (self.btn_limit, 0xec4a), (self.btn_whitelist, 0xe710),
+                             (self.btn_folder, 0xe838), (self.btn_kill, 0xe711)):
+            button.setIcon(symbol_icon(code, "#89a1bd", 14))
         details_layout.addWidget(self.conn_table)
+        self.empty_connections = QLabel(self.conn_table.viewport())
+        self.empty_connections.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_connections.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        empty_layout = QVBoxLayout(self.conn_table.viewport())
+        self.empty_icon = QLabel()
+        self.empty_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_icon.setPixmap(symbol_icon(0xe71b, "#8ba4c5", 24).pixmap(24,24))
+        empty_layout.addStretch()
+        empty_layout.addWidget(self.empty_icon)
+        empty_layout.addWidget(self.empty_connections)
+        empty_layout.addStretch()
+        self.usage_summary = QLabel(self.conn_table.viewport())
+        self.usage_summary.setObjectName("usageSummary")
+        self.usage_summary.setMinimumHeight(38)
+        self.usage_summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.usage_summary.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        empty_layout.addWidget(self.usage_summary, 0, Qt.AlignmentFlag.AlignRight)
 
         splitter.addWidget(self.details_panel)
         splitter.setSizes([380, 160])
@@ -198,6 +305,18 @@ class MonitorView(QWidget):
         self.retranslate_ui()
 
     def retranslate_ui(self):
+        for mode, key in ((1,"grid_view"),(0,"list_view")):
+            button = self.display_buttons.button(mode)
+            button.setToolTip(self.translator.tr(key))
+            button.setAccessibleName(button.toolTip())
+        self.refresh_button.setToolTip(self.translator.tr("history_refresh"))
+        self.refresh_button.setAccessibleName(self.refresh_button.toolTip())
+        for key, (caption, _) in self.metrics.items():
+            caption.setText(self.translator.tr(key))
+        for index in range(self.filter_combo.count()):
+            self.filter_combo.setItemText(index, self.translator.tr(self.filter_combo.itemData(index)))
+        self.details_toggle.setAccessibleName(self.translator.tr("details_title"))
+        self.lbl_details_title.setText(self.translator.tr("details_title"))
         # Update Table Headers
         headers = [
             self.translator.tr("col_app"),
@@ -211,6 +330,7 @@ class MonitorView(QWidget):
         ]
         self.table.setHorizontalHeaderLabels(headers)
 
+        self.empty_connections.setText(self.translator.tr("details_empty"))
         conn_headers = [
             self.translator.tr("details_proto"),
             self.translator.tr("details_local"),
@@ -223,6 +343,13 @@ class MonitorView(QWidget):
 
     def update_data(self, stats_list: List[Dict[str, Any]]):
         """Called by Aggregator worker thread every 500ms."""
+        self.metrics["active_apps"][1].setText(str(len(stats_list)))
+        self.samples = {
+            (row["pid"], row["exe_path"]): [
+                (self.samples.get((row["pid"], row["exe_path"]), [[], []])[col] + [row[key]])[-12:]
+                for col, key in enumerate(("speed_dl_kb", "speed_ul_kb"))
+            ] for row in stats_list
+        }
         self._cached_data = stats_list
         self._apply_filter()
 
@@ -230,6 +357,11 @@ class MonitorView(QWidget):
         query = self.search_edit.text().strip().lower()
         filtered = []
         for item in self._cached_data:
+            mode = self.filter_combo.currentData()
+            if mode == "filter_blocked" and not item.get("block_mode"):
+                continue
+            if mode == "filter_limited" and not (item.get("dl_limit_kbps") or item.get("ul_limit_kbps")):
+                continue
             if not query:
                 filtered.append(item)
             else:
@@ -250,6 +382,7 @@ class MonitorView(QWidget):
             if self.table.rowCount() != len(items):
                 self.table.setRowCount(len(items))
 
+            self.table.clearSelection()
             for row_idx, item in enumerate(items):
                 pid = item["pid"]
                 name = item["name"]
@@ -315,6 +448,10 @@ class MonitorView(QWidget):
                     item_ul.setText(ul_str)
                 item_ul.setForeground(QColor("#4CC2FF") if item["speed_ul_kb"] > 0.1 else QColor("#8C8C8C"))
 
+                history = self.samples.get((pid, exe_path), [[], []])
+                item_dl.setData(Qt.ItemDataRole.UserRole, history[0])
+                item_ul.setData(Qt.ItemDataRole.UserRole, history[1])
+
                 # Col 5: Session Total
                 item_sess = self.table.item(row_idx, 5)
                 if not item_sess:
@@ -349,10 +486,11 @@ class MonitorView(QWidget):
         finally:
             self.table.blockSignals(False)
             self.table.setUpdatesEnabled(True)
+        self._on_row_selected()
 
     def _format_rule_badge(self, item: Dict[str, Any]) -> tuple:
         parts = []
-        color = QColor("#8C8C8C")
+        color = QColor("#39c981")
         b_mode = item.get("block_mode", 0)
         if b_mode == 1:
             parts.append(self.translator.tr("rule_blocked_out"))
@@ -380,6 +518,7 @@ class MonitorView(QWidget):
     def _on_row_selected(self):
         sel_items = self.table.selectedItems()
         if not sel_items:
+            self.lbl_details_title.setText(self.translator.tr("details_title"))
             self._selected_item_data = None
             self._update_action_buttons()
             self._update_connection_details([])
@@ -416,6 +555,9 @@ class MonitorView(QWidget):
             )
 
     def _update_connection_details(self, connections: List[Dict[str, Any]]):
+        self.empty_icon.setVisible(not connections)
+        self.usage_summary.setVisible(not connections)
+        self.empty_connections.setVisible(not connections)
         self.conn_table.setRowCount(len(connections))
         for row_idx, c in enumerate(connections):
             proto = c.get("proto", "TCP")
@@ -442,7 +584,9 @@ class MonitorView(QWidget):
 
         if curr_mode > 0:
             # Unblock
-            self.firewall.unblock_app(exe_path)
+            if not self.firewall.unblock_app(exe_path):
+                QMessageBox.warning(self, "Windows Firewall", self.translator.tr("fw_failed"))
+                return
             self.storage.set_app_rule(exe_path, app_name, block_mode=0)
             self._selected_item_data["block_mode"] = 0
         else:
@@ -458,7 +602,9 @@ class MonitorView(QWidget):
                 if reply != QMessageBox.StandardButton.Yes:
                     return
 
-            self.firewall.block_app(exe_path, app_name, mode=1)
+            if not self.firewall.block_app(exe_path, app_name, mode=1):
+                QMessageBox.warning(self, "Windows Firewall", self.translator.tr("fw_failed"))
+                return
             self.storage.set_app_rule(exe_path, app_name, block_mode=1)
             self._selected_item_data["block_mode"] = 1
 
@@ -526,7 +672,10 @@ class MonitorView(QWidget):
         item = self.table.itemAt(pos)
         if not item:
             return
+        self.table.selectRow(item.row())
         menu = QMenu(self)
+        path = self._selected_item_data["exe_path"]
+        menu.addAction(self.translator.tr("rule_history"), lambda: self.window().show_rule_history(path))
         act_block = menu.addAction(self.translator.tr("btn_block_out"), self._on_toggle_block)
         act_limit = menu.addAction(self.translator.tr("btn_set_limit"), self._on_set_limit)
         act_whitelist = menu.addAction(self.translator.tr("btn_whitelist"), self._on_toggle_whitelist)

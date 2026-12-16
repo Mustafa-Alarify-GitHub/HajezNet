@@ -91,24 +91,13 @@ class WindowsUpdateManager:
     def __init__(self, storage=None):
         from db.storage import Storage
         self.storage = storage or Storage.get_instance()
-        self._ensure_initial_backup()
+
 
     @classmethod
     def get_instance(cls) -> "WindowsUpdateManager":
         if cls._instance is None:
             cls._instance = WindowsUpdateManager()
         return cls._instance
-
-    def _ensure_initial_backup(self):
-        """Creates initial baseline backup if not present."""
-        if not self.storage.get_system_backup("services"):
-            self.backup_services_state()
-        if not self.storage.get_system_backup("metered_registry"):
-            self.backup_metered_registry()
-
-    # ==========================================
-    # Service Management
-    # ==========================================
 
     def get_service_status(self, service_name: str) -> Dict[str, Any]:
         """
@@ -144,7 +133,9 @@ class WindowsUpdateManager:
                         win32service.SERVICE_SYSTEM_START: "SYSTEM"
                     }
 
+                    delayed = bool(win32service.QueryServiceConfig2(hs, win32service.SERVICE_CONFIG_DELAYED_AUTO_START_INFO)) if config_info[1] == win32service.SERVICE_AUTO_START else False
                     return {
+                        "delayed": delayed,
                         "exists": True,
                         "status": status_map.get(status_info[1], "UNKNOWN"),
                         "start_type": start_map.get(config_info[1], "UNKNOWN")
@@ -165,7 +156,7 @@ class WindowsUpdateManager:
             if "does not exist" in out.lower():
                 return {"exists": False, "status": "NON_EXISTENT", "start_type": "UNKNOWN"}
 
-            status = "STOPPED"
+            status = "STOPPED" if "STOPPED" in out else "UNKNOWN"
             if "RUNNING" in out:
                 status = "RUNNING"
             elif "STOP_PENDING" in out:
@@ -191,63 +182,47 @@ class WindowsUpdateManager:
             return {"exists": False, "status": "UNKNOWN", "start_type": "UNKNOWN"}
 
     def set_service_state(self, service_name: str, enable: bool) -> bool:
-        """
-        Enables (MANUAL + Start) or Disables (DISABLED + Stop) a service.
-        """
-        try:
-            import win32service
-            import win32serviceutil
+        if service_name not in MANAGED_SERVICES:
+            return False
+        original = self.get_service_status(service_name)
+        if (original["status"] not in ("RUNNING", "STOPPED")
+                or original["start_type"] not in ("AUTO", "MANUAL", "DISABLED")
+                or (original["start_type"] == "AUTO" and "delayed" not in original)):
+            return False
+        self.storage.remember_original("service/" + service_name, original)
+        return self._apply_service(service_name, {
+            "start_type": "MANUAL" if enable else "DISABLED",
+            "status": "RUNNING" if enable else "STOPPED"
+        })
 
-            scm = win32service.OpenSCManager(None, None, win32service.SC_MANAGER_ALL_ACCESS)
-            try:
-                hs = win32service.OpenService(scm, service_name, win32service.SERVICE_ALL_ACCESS)
-                try:
-                    if enable:
-                        # Change to manual and start
-                        win32service.ChangeServiceConfig(
-                            hs,
-                            win32service.SERVICE_NO_CHANGE,
-                            win32service.SERVICE_DEMAND_START,
-                            win32service.SERVICE_NO_CHANGE,
-                            None, None, 0, None, None, None, None
-                        )
-                        try:
-                            win32service.StartService(hs, None)
-                        except Exception:
-                            pass # Service may already be started
-                    else:
-                        # Stop and change to disabled
-                        try:
-                            win32service.ControlService(hs, win32service.SERVICE_CONTROL_STOP)
-                        except Exception:
-                            pass
-                        win32service.ChangeServiceConfig(
-                            hs,
-                            win32service.SERVICE_NO_CHANGE,
-                            win32service.SERVICE_DISABLED,
-                            win32service.SERVICE_NO_CHANGE,
-                            None, None, 0, None, None, None, None
-                        )
-                    logger.info(f"Service {service_name} updated: enable={enable}")
-                    return True
-                finally:
-                    win32service.CloseServiceHandle(hs)
-            finally:
-                win32service.CloseServiceHandle(scm)
-        except Exception as e:
-            logger.warning(f"pywin32 service config failed for {service_name}: {e}. Trying sc.exe...")
-            # Fallback using sc.exe
-            try:
-                if enable:
-                    subprocess.run(["sc", "config", service_name, "start=demand"], check=True, timeout=5)
-                    subprocess.run(["sc", "start", service_name], timeout=5)
-                else:
-                    subprocess.run(["sc", "stop", service_name], timeout=5)
-                    subprocess.run(["sc", "config", service_name, "start=disabled"], check=True, timeout=5)
-                return True
-            except Exception as sc_err:
-                logger.error(f"Failed to set service state for {service_name}: {sc_err}")
+    def _apply_service(self, name, target):
+        import win32serviceutil
+        import win32service
+        modes = {"AUTO": "auto", "MANUAL": "demand", "DISABLED": "disabled"}
+        try:
+            mode = modes[target["start_type"]]
+            if mode == "auto" and target.get("delayed"):
+                mode = "delayed-auto"
+            current = self.get_service_status(name)
+            running = target["status"] == "RUNNING"
+            if target["status"] not in ("STOPPED", "RUNNING"):
                 return False
+            if not running and current["status"] != "STOPPED":
+                win32serviceutil.StopService(name)
+                win32serviceutil.WaitForServiceStatus(name, win32service.SERVICE_STOPPED, 10)
+            if (current["start_type"] != target["start_type"]
+                    or ("delayed" in target and current.get("delayed") != target["delayed"])):
+                subprocess.run(["sc.exe", "config", name, "start=", mode], check=True,
+                               capture_output=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW)
+            if running and current["status"] != "RUNNING":
+                win32serviceutil.StartService(name)
+                win32serviceutil.WaitForServiceStatus(name, win32service.SERVICE_RUNNING, 10)
+            after = self.get_service_status(name)
+            return (after["status"] == target["status"] and after["start_type"] == target["start_type"]
+                    and ("delayed" not in target or after.get("delayed") == target["delayed"]))
+        except Exception:
+            logger.exception("Service operation failed for %s", name)
+            return False
 
     def get_all_managed_services_status(self) -> Dict[str, Dict[str, Any]]:
         result = {}
@@ -256,38 +231,6 @@ class WindowsUpdateManager:
             info["label"] = label
             result[s_name] = info
         return result
-
-    def backup_services_state(self):
-        """Saves current state of all managed services."""
-        backup = {}
-        for s_name in MANAGED_SERVICES:
-            backup[s_name] = self.get_service_status(s_name)
-        self.storage.save_system_backup("services", backup)
-        logger.info(f"Services state backed up: {backup}")
-
-    def restore_services_state(self) -> bool:
-        """Restores services to their backed up state."""
-        backup = self.storage.get_system_backup("services")
-        if not backup:
-            # Default to standard Windows defaults: Manual or Auto
-            backup = {
-                "wuauserv": {"start_type": "MANUAL", "status": "RUNNING"},
-                "UsoSvc": {"start_type": "AUTO", "status": "RUNNING"},
-                "BITS": {"start_type": "MANUAL", "status": "RUNNING"},
-                "DoSvc": {"start_type": "AUTO", "status": "RUNNING"}
-            }
-
-        success = True
-        for s_name, info in backup.items():
-            start_type = info.get("start_type", "MANUAL")
-            enable = (start_type in ("AUTO", "MANUAL"))
-            if not self.set_service_state(s_name, enable):
-                success = False
-        return success
-
-    # ==========================================
-    # Registry Metered Connection Management
-    # ==========================================
 
     def get_metered_status(self) -> Dict[str, bool]:
         """
@@ -308,46 +251,35 @@ class WindowsUpdateManager:
             logger.warning(f"Error reading DefaultMediaCost registry key: {e}")
         return result
 
-    def backup_metered_registry(self):
-        status = self.get_metered_status()
-        self.storage.save_system_backup("metered_registry", status)
-        logger.info(f"Metered connection registry state backed up: {status}")
+    def _write_cost(self, media, value, remember=False):
+        try:
+            access = winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE | winreg.KEY_WOW64_64KEY
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, REGISTRY_DEFAULT_MEDIA_COST_PATH, 0, access) as key:
+                try:
+                    current, kind = winreg.QueryValueEx(key, media)
+                    if kind != winreg.REG_DWORD:
+                        return False
+                except FileNotFoundError:
+                    current = None
+                if current == value:
+                    return True
+                if remember:
+                    self.storage.remember_original("cost/" + media, {"value": current})
+                if value is None:
+                    winreg.DeleteValue(key, media)
+                    try:
+                        winreg.QueryValueEx(key, media)
+                    except FileNotFoundError:
+                        return True
+                    return False
+                winreg.SetValueEx(key, media, 0, winreg.REG_DWORD, value)
+                return winreg.QueryValueEx(key, media) == (value, winreg.REG_DWORD)
+        except OSError:
+            logger.exception("Could not change network cost for %s", media)
+            return False
 
     def set_metered_connection(self, media_type: str, metered: bool) -> bool:
-        """
-        Sets Wi-Fi, Ethernet, or Default to metered (2) or unmetered (1).
-        Requires Administrator privileges.
-        """
-        val = 2 if metered else 1
-        try:
-            with winreg.OpenKey(
-                winreg.HKEY_LOCAL_MACHINE, 
-                REGISTRY_DEFAULT_MEDIA_COST_PATH, 
-                0, 
-                winreg.KEY_SET_VALUE | winreg.KEY_WOW64_64KEY
-            ) as key:
-                winreg.SetValueEx(key, media_type, 0, winreg.REG_DWORD, val)
-                logger.info(f"Registry DefaultMediaCost [{media_type}] set to {val}")
-                return True
-        except PermissionError:
-            logger.error(f"Permission denied modifying DefaultMediaCost [{media_type}]. Must run elevated.")
-            return False
-        except Exception as e:
-            logger.error(f"Failed to set DefaultMediaCost [{media_type}]: {e}")
-            return False
-
-    def restore_metered_registry(self) -> bool:
-        """Restores metered connection settings to backed up or Windows default state."""
-        backup = self.storage.get_system_backup("metered_registry") or {"WiFi": False, "Ethernet": False, "Default": False}
-        success = True
-        for media_type, is_metered in backup.items():
-            if not self.set_metered_connection(media_type, is_metered):
-                success = False
-        return success
-
-    # ==========================================
-    # Background Silent Updaters Scanner
-    # ==========================================
+        return media_type in ("WiFi", "Ethernet") and self._write_cost(media_type, 2 if metered else 1, True)
 
     def scan_background_updaters(self) -> List[Dict[str, Any]]:
         """
@@ -366,7 +298,7 @@ class WindowsUpdateManager:
             if found_paths:
                 # Check firewall status for first found path
                 primary_path = found_paths[0]
-                block_status = fw.get_app_block_status(primary_path) if fw.is_available() else 0
+                block_status = fw.get_app_block_status(primary_path, "updater") if fw.is_available() else 0
                 results.append({
                     "id": updater["id"],
                     "name": updater["name"],
@@ -391,9 +323,11 @@ class WindowsUpdateManager:
                 for path in updater["known_paths"]:
                     if os.path.exists(path):
                         if block:
-                            fw.block_app(path, app_name=updater["name"], mode=1)
+                            if not fw.block_app(path, app_name=updater["name"], mode=1, source="updater"):
+                                return False
                         else:
-                            fw.unblock_app(path)
+                            if not fw.unblock_app(path, source="updater"):
+                                return False
                 return True
         return False
 
@@ -401,25 +335,45 @@ class WindowsUpdateManager:
     # Factory Reset
     # ==========================================
 
-    def reset_all_to_defaults(self) -> Dict[str, Any]:
-        """
-        Performs full Windows Defaults restore:
-        1. Restores Windows Update & background services
-        2. Restores metered registry settings
-        3. Removes all HajezNet firewall rules
-        4. Clears all custom database rules
-        """
+    def reset_all_to_defaults(self, include_legacy=False):
         from core.firewall import FirewallManager
-        fw = FirewallManager.get_instance()
+        self.storage.deactivate_network_rules()
+        errors = []
+        try:
+            removed = FirewallManager.get_instance().remove_all_hajeznet_rules()
+        except Exception as exc:
+            removed = 0
+            errors.append(f"Windows Firewall ({exc})")
 
-        rules_removed = fw.remove_all_hajeznet_rules() if fw.is_available() else 0
-        services_restored = self.restore_services_state()
-        metered_restored = self.restore_metered_registry()
-        self.storage.clear_all_rules()
+        if not errors:
+            self.storage.record_reset_removals()
 
-        logger.info("One-Click Factory Reset completed.")
-        return {
-            "rules_removed": rules_removed,
-            "services_restored": services_restored,
-            "metered_restored": metered_restored
-        }
+        for group, prefix, names in (("services", "service/", MANAGED_SERVICES),
+                                     ("metered_registry", "cost/", ("WiFi", "Ethernet", "Default"))):
+            legacy = self.storage.get_system_backup(group) or {}
+            for name in names:
+                key = prefix + name
+                original = self.storage.get_system_backup(key)
+                use_legacy = include_legacy and name in legacy
+                if original is None and not use_legacy:
+                    continue
+                if use_legacy:
+                    old = legacy[name]
+                    if group == "services" and not old.get("exists"):
+                        if original is None:
+                            del legacy[name]
+                            self.storage.save_system_backup(group, legacy)
+                            continue
+                        use_legacy = False
+                    if use_legacy:
+                        original = old if group == "services" else {"value": 2 if old else 1}
+                ok = (self._apply_service(name, original) if group == "services"
+                      else self._write_cost(name, original["value"]))
+                if ok:
+                    self.storage.forget_original(key)
+                    if use_legacy:
+                        del legacy[name]
+                        self.storage.save_system_backup(group, legacy)
+                else:
+                    errors.append(name)
+        return removed, errors

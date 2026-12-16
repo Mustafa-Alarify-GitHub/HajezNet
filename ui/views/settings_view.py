@@ -216,13 +216,25 @@ class SettingsView(QWidget):
             QMessageBox.StandardButton.No
         )
         if reply == QMessageBox.StandardButton.Yes:
-            res = self.update_mgr.reset_all_to_defaults()
-            msg = (
-                f"Factory reset completed successfully!\n\n"
-                f"• HajezNet firewall rules removed: {res['rules_removed']}\n"
-                f"• Windows services restored: {res['services_restored']}\n"
-                f"• Metered connection registry restored: {res['metered_restored']}\n"
-                f"• All app throttling & custom rules cleared."
-            )
-            QMessageBox.information(self, "Defaults Restored", msg)
-            self.main_window.refresh_all_views()
+            include_legacy = False
+            if any(self.storage.get_system_backup(k) for k in ("services", "metered_registry")):
+                include_legacy = QMessageBox.question(self, self.translator.tr("factory_reset_title"),
+                    self.translator.tr("legacy_restore"), QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+            window = self.main_window
+            window._whitelist_mode = False
+            window._update_whitelist_button_style()
+            window.tray_mgr.update_whitelist_state(False)
+            window.traffic_engine.limiters = {}
+            for card in window.view_updates._service_cards:
+                card.temp_timer.stop()
+            try:
+                removed, errors = self.update_mgr.reset_all_to_defaults(include_legacy)
+            except Exception as exc:
+                removed, errors = 0, [str(exc)]
+            window.refresh_all_views()
+            title = self.translator.tr("factory_reset_title")
+            if errors:
+                QMessageBox.warning(self, title, self.translator.tr("restore_failed") + "\n" + "\n".join(errors))
+            else:
+                QMessageBox.information(self, title, self.translator.tr("restored").format(removed))

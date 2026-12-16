@@ -41,14 +41,6 @@ class FloatingMonitorWidget(QWidget):
         # Container
         self.container = QWidget(self)
         self.container.setObjectName("floatingContainer")
-        self.container.setStyleSheet("""
-            QWidget#floatingContainer {
-                background-color: rgba(24, 24, 24, 0.94);
-                border: 1px solid rgba(255, 255, 255, 0.12);
-                border-radius: 8px;
-            }
-        """)
-
         # Drop shadow
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(15)
@@ -66,19 +58,19 @@ class FloatingMonitorWidget(QWidget):
 
         # Download label
         self.lbl_dl = QLabel("DL: 0.0 KB/s")
-        self.lbl_dl.setStyleSheet("color: #4ECA83; font-weight: bold; font-size: 11px;")
+        self.lbl_dl.setObjectName("floating_dl")
         speed_layout.addWidget(self.lbl_dl)
 
         # Upload label
         self.lbl_ul = QLabel("UL: 0.0 KB/s")
-        self.lbl_ul.setStyleSheet("color: #4CC2FF; font-weight: bold; font-size: 11px;")
+        self.lbl_ul.setObjectName("floating_ul")
         speed_layout.addWidget(self.lbl_ul)
 
         layout.addLayout(speed_layout)
 
         # Sub-row: Today's Total
         self.lbl_total = QLabel("Today: 0 MB")
-        self.lbl_total.setStyleSheet("color: #8C8C8C; font-size: 10px;")
+        self.lbl_total.setObjectName("floating_total")
         layout.addWidget(self.lbl_total)
 
         main_layout = QVBoxLayout(self)

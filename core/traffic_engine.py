@@ -87,12 +87,11 @@ class WinDivertPacketThread(threading.Thread):
     def __init__(self, engine: "TrafficEngine"):
         super().__init__(name="WinDivertPacketThread", daemon=True)
         self.engine = engine
-        self._running = False
+        self._running = True
         self._divert_handle = None
         self._is_sniff = False
 
     def run(self):
-        self._running = True
         divert_filter = "ip and !loopback and (tcp or udp)"
 
         try:
@@ -101,13 +100,16 @@ class WinDivertPacketThread(threading.Thread):
 
             # By default, use Flag.SNIFF for wire-speed, non-blocking telemetry
             has_limits = any(l.get("dl") or l.get("ul") for l in self.engine.limiters.values())
-            flags = 0 if has_limits else getattr(pydivert.Flag, "SNIFF", 0)
+            flags = 0 if has_limits else pydivert.Flag.SNIFF
             self._is_sniff = (flags != 0)
 
             with pydivert.WinDivert(divert_filter, flags=flags) as w:
                 self._divert_handle = w
+                self.engine.windivert_active = True
                 logger.info(f"WinDivert handle acquired (sniff_mode={self._is_sniff}).")
 
+                if not self._running:
+                    return
                 for packet in w:
                     if not self._running:
                         if not self._is_sniff:
@@ -157,10 +159,11 @@ class WinDivertPacketThread(threading.Thread):
 
         # 3. Bandwidth accounting
         if pid:
-            if is_inbound:
-                self.engine.live_dl_bytes[pid] += pkt_len
-            else:
-                self.engine.live_ul_bytes[pid] += pkt_len
+            with self.engine.stats_lock:
+                if is_inbound:
+                    self.engine.live_dl_bytes[pid] += pkt_len
+                else:
+                    self.engine.live_ul_bytes[pid] += pkt_len
 
         # 4. Token Bucket Throttling (only in diverting mode)
         if not self._is_sniff:
@@ -201,19 +204,13 @@ class AggregatorWorker(QThread):
     def __init__(self, engine: "TrafficEngine"):
         super().__init__()
         self.engine = engine
-        self._running = False
-        self._last_flush_time = time.time()
+        self._running = True
         self._last_quota_check = 0.0
-        self._last_today_cache_time = 0.0
-        self._today_cache: Dict[str, Tuple[int, int]] = {}
-        self._last_io_snapshot: Dict[int, Tuple[int, int]] = {}
         self._alerted_80 = False
         self._alerted_100 = False
 
     def run(self):
-        self._running = True
         last_calc_time = time.time()
-        import psutil
 
         while self._running:
             now = time.time()
@@ -224,21 +221,6 @@ class AggregatorWorker(QThread):
                 # 1. Single pass: get active processes & port map
                 active_procs, new_port_map = self.engine.process_mapper.get_active_network_processes_and_ports()
                 self.engine.port_to_pid = new_port_map
-
-                # 2. Non-admin fallback delta counting (if WinDivert inactive)
-                if not self.engine.windivert_active:
-                    for pid in active_procs:
-                        try:
-                            p = psutil.Process(pid)
-                            io = p.io_counters()
-                            now_r, now_w = io.read_bytes, io.write_bytes
-                            if pid in self._last_io_snapshot:
-                                pr, pw = self._last_io_snapshot[pid]
-                                self.engine.live_dl_bytes[pid] += max(0, now_r - pr)
-                                self.engine.live_ul_bytes[pid] += max(0, now_w - pw)
-                            self._last_io_snapshot[pid] = (now_r, now_w)
-                        except (psutil.NoSuchProcess, psutil.AccessDenied):
-                            self._last_io_snapshot.pop(pid, None)
 
                 # 3. Snapshot live byte counters
                 with self.engine.stats_lock:
@@ -267,11 +249,6 @@ class AggregatorWorker(QThread):
                             new_limiters[pid] = {"dl": tb_dl, "ul": tb_ul}
                 self.engine.limiters = new_limiters
 
-                # 5. In-Memory SQLite today cache (query ONCE every 15s instead of 100 queries/cycle)
-                if now - self._last_today_cache_time >= 15.0 or not self._today_cache:
-                    self._today_cache = self.engine.storage.get_all_today_traffic()
-                    self._last_today_cache_time = now
-
                 # 6. Format stats for UI
                 stats_list = []
                 total_dl_speed = 0.0
@@ -279,6 +256,14 @@ class AggregatorWorker(QThread):
 
                 current_conn = self.engine.net_mgr.get_current_connection()
                 current_ssid = current_conn.get("ssid", "Default")
+
+                self.engine.storage.record_traffic_delta([
+                    {"exe_path": info.exe_path, "app_name": info.name, "ssid": current_ssid,
+                     "bytes_dl": dl_snapshot.get(pid, 0), "bytes_ul": ul_snapshot.get(pid, 0)}
+                    for pid, info in active_procs.items() if info.exe_path
+                ])
+                today = self.engine.storage.get_all_today_traffic()
+                self.engine.session_totals = (sum(self.engine.session_dl.values()), sum(self.engine.session_ul.values()))
 
                 for pid, pinfo in active_procs.items():
                     b_dl = dl_snapshot.get(pid, 0)
@@ -290,8 +275,8 @@ class AggregatorWorker(QThread):
                     total_ul_speed += speed_ul_kb
 
                     # Fast in-memory lookup
-                    today_dl, today_ul = self._today_cache.get(pinfo.exe_path.lower(), (0, 0))
-                    today_total = today_dl + today_ul + self.engine.session_dl.get(pid, 0) + self.engine.session_ul.get(pid, 0)
+                    today_dl, today_ul = today.get(pinfo.exe_path.lower(), (0, 0))
+                    today_total = today_dl + today_ul
 
                     rule = rules.get(pinfo.exe_path.lower(), {})
                     block_mode = rule.get("block_mode", 0)
@@ -322,22 +307,6 @@ class AggregatorWorker(QThread):
 
                 # Emit stats to UI
                 self.stats_updated.emit(stats_list, total_dl_speed, total_ul_speed)
-
-                # 7. Batch flush to SQLite every 6 seconds
-                if now - self._last_flush_time >= 6.0:
-                    records_to_flush = []
-                    for s in stats_list:
-                        exe = s["exe_path"]
-                        if exe:
-                            records_to_flush.append({
-                                "exe_path": exe,
-                                "app_name": s["name"],
-                                "ssid": current_ssid,
-                                "bytes_dl": dl_snapshot.get(s["pid"], 0),
-                                "bytes_ul": ul_snapshot.get(s["pid"], 0)
-                            })
-                    self.engine.storage.record_traffic_delta(records_to_flush)
-                    self._last_flush_time = now
 
                 # 8. Check quotas and spikes every 10 seconds
                 if now - self._last_quota_check >= 10.0:
@@ -373,7 +342,7 @@ class AggregatorWorker(QThread):
 
     def stop(self):
         self._running = False
-        self.wait(1000)
+        self.wait()
 
 
 class TrafficEngine(QObject):
@@ -391,6 +360,7 @@ class TrafficEngine(QObject):
         self.stats_lock = threading.Lock()
         self.live_dl_bytes = defaultdict(int)
         self.live_ul_bytes = defaultdict(int)
+        self.session_totals = (0, 0)
         self.session_dl = defaultdict(int)
         self.session_ul = defaultdict(int)
 
@@ -416,7 +386,6 @@ class TrafficEngine(QObject):
         try:
             self._packet_thread = WinDivertPacketThread(self)
             self._packet_thread.start()
-            self.windivert_active = True
         except Exception as e:
             logger.warning(f"WinDivert could not be started: {e}")
             self.windivert_active = False
@@ -429,6 +398,7 @@ class TrafficEngine(QObject):
         logger.info("Shutting down Traffic Engine...")
         if self._packet_thread:
             self._packet_thread.stop()
+            self._packet_thread.join(timeout=3)
             self._packet_thread = None
 
         if self._aggregator_thread:

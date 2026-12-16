@@ -5,7 +5,7 @@ Prefixes all created rules with 'HajezNet_' for clean isolation and factory rese
 """
 
 import os
-import sys
+from uuid import uuid4
 import logging
 from typing import List, Dict, Optional, Set
 
@@ -71,162 +71,91 @@ class FirewallManager:
         base = os.path.basename(exe_path).lower()
         return base in CRITICAL_SYSTEM_PROCESSES
 
-    def _make_rule_name(self, app_name: str, direction: str, rule_type: str = "Block") -> str:
-        # Sanitize app_name for rule name
-        sanitized = "".join(c for c in app_name if c.isalnum() or c in ("-", "_", " ")).strip()
-        return f"{RULE_PREFIX}{rule_type}_{direction}_{sanitized}"
+    @staticmethod
+    def describe(rule):
+        source = "legacy"
+        for candidate in ("manual", "updater", "saver", "profile"):
+            if rule.Name.startswith(f"{RULE_PREFIX}v2_{candidate}_"):
+                source = candidate
+                break
+        return {"name": rule.Name, "app": rule.ApplicationName or "", "source": source,
+                "network": (rule.Description or "") if source == "profile" else "",
+                "action": "Block" if rule.Action == NET_FW_ACTION_BLOCK else "Allow",
+                "direction": "Inbound" if rule.Direction == NET_FW_RULE_DIR_IN else "Outbound",
+                "enabled": rule.Enabled}
 
-    def get_all_hajeznet_rules(self) -> List[Dict[str, str]]:
-        """Returns metadata of all rules created by HajezNet."""
-        if not self._fw_policy:
-            return []
-        import pythoncom
-        pythoncom.CoInitialize()
-        rules = []
-        try:
-            for rule in self._fw_policy.Rules:
-                if rule.Name.startswith(RULE_PREFIX):
-                    rules.append({
-                        "name": rule.Name,
-                        "app": rule.ApplicationName,
-                        "action": "Block" if rule.Action == NET_FW_ACTION_BLOCK else "Allow",
-                        "direction": "Inbound" if rule.Direction == NET_FW_RULE_DIR_IN else "Outbound",
-                        "enabled": rule.Enabled
-                    })
-        except Exception as e:
-            logger.error(f"Error enumerating firewall rules: {e}")
-        return rules
+    def get_all_hajeznet_rules(self):
+        if not self.is_available():
+            raise RuntimeError("Windows Firewall COM unavailable")
+        return [self.describe(rule) for rule in self._fw_policy.Rules if rule.Name.startswith(RULE_PREFIX)]
 
-    def get_app_block_status(self, exe_path: str) -> int:
-        """
-        Returns block mode for app:
-        0: None, 1: Outbound, 2: Inbound, 3: Both
-        """
-        if not self._fw_policy or not exe_path:
+    @property
+    def storage(self):
+        from db.storage import Storage
+        return Storage.get_instance()
+
+    def get_app_block_status(self, exe_path, source=None):
+        if not self.is_available():
             return 0
+        mode = 0
+        for rule in self.get_all_hajeznet_rules():
+            if (rule["app"].lower() == exe_path.lower() and rule["action"] == "Block"
+                    and rule["enabled"] and (source is None or rule["source"] in (source, "legacy"))):
+                mode |= 2 if rule["direction"] == "Inbound" else 1
+        return mode
 
-        import pythoncom
-        pythoncom.CoInitialize()
-        exe_path_norm = os.path.normpath(exe_path).lower()
-
-        out_blocked = False
-        in_blocked = False
-
-        try:
-            for rule in self._fw_policy.Rules:
-                if rule.Name.startswith(RULE_PREFIX) and rule.Enabled and rule.Action == NET_FW_ACTION_BLOCK:
-                    app = (rule.ApplicationName or "").lower()
-                    if os.path.normpath(app) == exe_path_norm:
-                        if rule.Direction == NET_FW_RULE_DIR_OUT:
-                            out_blocked = True
-                        elif rule.Direction == NET_FW_RULE_DIR_IN:
-                            in_blocked = True
-        except Exception as e:
-            logger.error(f"Error checking app block status: {e}")
-
-        if out_blocked and in_blocked:
-            return 3
-        elif in_blocked:
-            return 2
-        elif out_blocked:
-            return 1
-        return 0
-
-    def block_app(self, exe_path: str, app_name: Optional[str] = None, mode: int = 1) -> bool:
-        """
-        Blocks an application.
-        mode: 1 = Outbound only, 2 = Inbound only, 3 = Both
-        Bypasses LAN & Localhost traffic!
-        """
-        if not self._fw_policy or not exe_path or not os.path.exists(exe_path):
-            logger.warning(f"Cannot block app: path not found or COM unavailable ({exe_path})")
+    def block_app(self, exe_path, app_name=None, mode=1, source="manual", network=""):
+        if not self.is_available() or not os.path.isfile(exe_path):
             return False
-
-        import pythoncom
         import win32com.client
-        pythoncom.CoInitialize()
-
-        clean_name = app_name or os.path.splitext(os.path.basename(exe_path))[0]
-        norm_exe = os.path.normpath(exe_path)
-
-        # First remove any existing HajezNet rules for this exe
-        self.unblock_app(exe_path)
-
-        if mode == 0:
-            return True
-
-        success = True
         try:
-            # Outbound rule
-            if mode in (1, 3):
-                rule_out = win32com.client.Dispatch("HNetCfg.FWRule")
-                rule_out.Name = self._make_rule_name(clean_name, "Out")
-                rule_out.Description = f"Blocked by HajezNet: {norm_exe}"
-                rule_out.ApplicationName = norm_exe
-                rule_out.Action = NET_FW_ACTION_BLOCK
-                rule_out.Direction = NET_FW_RULE_DIR_OUT
-                rule_out.Profiles = NET_FW_PROFILE2_ALL
-                rule_out.Enabled = True
-                # Exclude LocalSubnet by default so LAN sharing / local dev is never broken
-                # Windows firewall allows RemoteAddresses specifications; if omitted it blocks all.
-                # To guarantee LAN bypass, we also add an Allow LocalSubnet rule for this app:
-                self._fw_policy.Rules.Add(rule_out)
-
-                # Add Outbound LocalSubnet Allow exception
-                rule_lan = win32com.client.Dispatch("HNetCfg.FWRule")
-                rule_lan.Name = self._make_rule_name(clean_name, "Out_LAN_Allow", rule_type="Bypass")
-                rule_lan.Description = f"HajezNet LAN bypass for: {norm_exe}"
-                rule_lan.ApplicationName = norm_exe
-                rule_lan.Action = NET_FW_ACTION_ALLOW
-                rule_lan.Direction = NET_FW_RULE_DIR_OUT
-                rule_lan.Profiles = NET_FW_PROFILE2_ALL
-                rule_lan.RemoteAddresses = "LocalSubnet,127.0.0.1,::1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12"
-                rule_lan.Enabled = True
-                self._fw_policy.Rules.Add(rule_lan)
-
-            # Inbound rule
-            if mode in (2, 3):
-                rule_in = win32com.client.Dispatch("HNetCfg.FWRule")
-                rule_in.Name = self._make_rule_name(clean_name, "In")
-                rule_in.Description = f"Blocked by HajezNet: {norm_exe}"
-                rule_in.ApplicationName = norm_exe
-                rule_in.Action = NET_FW_ACTION_BLOCK
-                rule_in.Direction = NET_FW_RULE_DIR_IN
-                rule_in.Profiles = NET_FW_PROFILE2_ALL
-                rule_in.Enabled = True
-                self._fw_policy.Rules.Add(rule_in)
-
-            logger.info(f"Firewall block rules configured for {clean_name} (mode={mode})")
-        except Exception as e:
-            logger.error(f"Failed to create firewall block rule for {exe_path}: {e}")
-            success = False
-
-        return success
-
-    def unblock_app(self, exe_path: str) -> bool:
-        """Removes all HajezNet rules for the specified executable."""
-        if not self._fw_policy or not exe_path:
+            existing = [r for r in self.get_all_hajeznet_rules()
+                        if r["source"] == source and r["app"].lower() == exe_path.lower()]
+            for bit, direction in ((1, NET_FW_RULE_DIR_OUT), (2, NET_FW_RULE_DIR_IN)):
+                label = "Outbound" if bit == 1 else "Inbound"
+                matches = [r for r in existing if r["direction"] == label]
+                if not mode & bit:
+                    for item in matches:
+                        self.remove_rule(item)
+                elif not matches:
+                    rule = win32com.client.Dispatch("HNetCfg.FWRule")
+                    rule.Name = f"{RULE_PREFIX}v2_{source}_{uuid4().hex}"
+                    rule.Description = network if source == "profile" else f"HajezNet {source}"
+                    rule.ApplicationName = os.path.abspath(exe_path)
+                    rule.Action = NET_FW_ACTION_BLOCK
+                    rule.Direction = direction
+                    rule.Profiles = NET_FW_PROFILE2_ALL
+                    rule.Enabled = True
+                    self._fw_policy.Rules.Add(rule)
+                    self.storage.record_firewall(self.describe(rule), "added")
+            return True
+        except Exception:
+            logger.exception("Could not apply %s rule to %s", source, exe_path)
             return False
 
-        import pythoncom
-        pythoncom.CoInitialize()
-        exe_path_norm = os.path.normpath(exe_path).lower()
+    def remove_rule(self, rule):
+        name = rule["name"]
+        if not name.startswith(RULE_PREFIX):
+            raise ValueError(name)
+        # Legacy rule names could collide across different executable paths.
+        matches = [r for r in self.get_all_hajeznet_rules() if r["name"] == name]
+        if not matches:
+            return
+        if len(matches) != 1 or matches[0]["app"].lower() != rule["app"].lower():
+            raise RuntimeError(f"Ambiguous rule: {name}")
+        self._fw_policy.Rules.Remove(name)
+        if any(r["name"] == name for r in self.get_all_hajeznet_rules()):
+            raise RuntimeError(name)
+        self.storage.record_firewall(matches[0], "removed")
 
-        rules_to_delete = []
+    def unblock_app(self, exe_path, source="manual"):
         try:
-            for rule in self._fw_policy.Rules:
-                if rule.Name.startswith(RULE_PREFIX):
-                    app = (rule.ApplicationName or "").lower()
-                    if os.path.normpath(app) == exe_path_norm:
-                        rules_to_delete.append(rule.Name)
-
-            for name in rules_to_delete:
-                self._fw_policy.Rules.Remove(name)
-                logger.info(f"Removed firewall rule: {name}")
-
+            for rule in self.get_all_hajeznet_rules():
+                if rule["app"].lower() == exe_path.lower() and rule["source"] in (source, "legacy"):
+                    self.remove_rule(rule)
             return True
-        except Exception as e:
-            logger.error(f"Failed to remove rules for {exe_path}: {e}")
+        except Exception:
+            logger.exception("Could not unblock %s", exe_path)
             return False
 
     def remove_all_hajeznet_rules(self) -> int:
@@ -234,57 +163,40 @@ class FirewallManager:
         Factory Reset: Deletes EVERY rule starting with 'HajezNet_'.
         Returns count of removed rules.
         """
-        if not self._fw_policy:
-            return 0
+        if not self.is_available():
+            self._init_com()
+        if not self.is_available():
+            raise RuntimeError("COM unavailable")
 
-        import pythoncom
-        pythoncom.CoInitialize()
+        def owned_names():
+            return [rule.Name for rule in self._fw_policy.Rules if rule.Name.startswith(RULE_PREFIX)]
 
-        removed_count = 0
-        try:
-            names_to_remove = [
-                rule.Name for rule in self._fw_policy.Rules
-                if rule.Name.startswith(RULE_PREFIX)
-            ]
-            for name in names_to_remove:
-                try:
-                    self._fw_policy.Rules.Remove(name)
-                    removed_count += 1
-                except Exception as ex:
-                    logger.warning(f"Could not remove rule {name}: {ex}")
+        names = owned_names()
+        for name in names:
+            try:
+                self._fw_policy.Rules.Remove(name)
+            except Exception as exc:
+                logger.warning("Could not remove %s: %s", name, exc)
+        remaining = owned_names()
+        if remaining:
+            raise RuntimeError(", ".join(remaining))
+        return len(names)
 
-            logger.info(f"Factory reset: removed {removed_count} HajezNet firewall rules.")
-        except Exception as e:
-            logger.error(f"Failed to clear all HajezNet rules: {e}")
+    def apply_whitelist_mode(self, whitelisted_exes, active_exes, source="saver", network=""):
+        allowed = {p.lower() for p in whitelisted_exes}
+        existing = set()
+        for rule in self.get_all_hajeznet_rules():
+            if rule["source"] in ("saver", "profile"):
+                path = rule["app"].lower()
+                if path in allowed:
+                    self.remove_rule(rule)
+                else:
+                    existing.add(path)
+        for path in active_exes:
+            if path.lower() not in allowed | existing and not self.is_critical_process(path):
+                self.block_app(path, mode=1, source=source, network=network)
 
-        return removed_count
-
-    def apply_whitelist_mode(self, whitelisted_exes: Set[str], active_exes: Set[str]) -> bool:
-        """
-        Applies Whitelist / Hotspot mode:
-        Blocks outbound traffic for any active app that is NOT in whitelisted_exes.
-        """
-        whitelisted_norm = {os.path.normpath(p).lower() for p in whitelisted_exes if p}
-        for exe in active_exes:
-            if not exe:
-                continue
-            norm = os.path.normpath(exe).lower()
-            if norm not in whitelisted_norm:
-                # Do not block critical system processes
-                if not self.is_critical_process(norm):
-                    self.block_app(norm, mode=1)
-
-        return True
-
-    def disable_whitelist_mode(self, keep_individual_blocked: Set[str]):
-        """
-        Disables Whitelist mode by removing block rules for apps that were not individually blocked by user.
-        """
-        keep_norm = {os.path.normpath(p).lower() for p in keep_individual_blocked if p}
-        hajez_rules = self.get_all_hajeznet_rules()
-        for r in hajez_rules:
-            app = r.get("app", "")
-            if app:
-                norm = os.path.normpath(app).lower()
-                if norm not in keep_norm:
-                    self.unblock_app(app)
+    def disable_whitelist_mode(self):
+        for rule in self.get_all_hajeznet_rules():
+            if rule["source"] in ("saver", "profile"):
+                self.remove_rule(rule)

@@ -24,11 +24,14 @@ from PySide6.QtGui import QIcon, QFont, QCloseEvent
 from ui.i18n.translator import Translator
 from ui.widgets.floating_monitor import FloatingMonitorWidget
 from ui.widgets.tray_icon import SystemTrayManager, create_app_icon
+from ui.widgets.dashboard import Caption, Waves, symbol_icon
 from ui.views.monitor_view import MonitorView
 from ui.views.updates_view import UpdatesView
 from ui.views.analytics_view import AnalyticsView
 from ui.views.settings_view import SettingsView
 
+from core.saver import Saver
+from ui.views.rule_history import RuleHistory
 from core.admin import is_admin, request_admin_elevation
 from core.traffic_engine import TrafficEngine
 from core.network_profiles import NetworkProfileManager
@@ -47,6 +50,13 @@ class MainWindow(QMainWindow):
         self.net_mgr = NetworkProfileManager.get_instance()
         self.traffic_engine = TrafficEngine.get_instance()
 
+        self.saver = Saver(self.storage, self.firewall)
+        pending = self.saver.trial()
+        if pending:
+            try:
+                self.saver.expire(pending["token"], interrupted=True)
+            except Exception:
+                logger.exception("Pending rollback will retry")
         self._whitelist_mode = bool(self.storage.get_setting("whitelist_mode_enabled", False))
         self._minimized_to_tray_notified = False
         self.floating_widget = None
@@ -59,8 +69,9 @@ class MainWindow(QMainWindow):
         self.translator.language_changed.connect(self.retranslate_ui)
 
     def _init_window(self):
+        self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.setWindowTitle("HajezNet - حاجز نت")
-        self.resize(1100, 720)
+        self.resize(1360, 790)
         self.setMinimumSize(850, 550)
         self.setWindowIcon(create_app_icon(64))
 
@@ -72,9 +83,13 @@ class MainWindow(QMainWindow):
         central_widget = QWidget(self)
         self.setCentralWidget(central_widget)
 
+        central_widget.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         root_layout = QVBoxLayout(central_widget)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
+
+        self.caption = Caption(self)
+        root_layout.addWidget(self.caption)
 
         # 1. Admin Elevation Banner (only shown if not running elevated)
         self.admin_banner = QFrame()
@@ -106,12 +121,14 @@ class MainWindow(QMainWindow):
         # Brand
         brand_layout = QVBoxLayout()
         self.lbl_brand = QLabel(self.translator.tr("app_name"))
-        self.lbl_brand.setStyleSheet("font-size: 17px; font-weight: bold; color: #0078D4;")
+        self.lbl_brand.setStyleSheet("font-size: 20px; font-weight: bold;")
         self.lbl_tagline = QLabel(self.translator.tr("app_tagline"))
         self.lbl_tagline.setStyleSheet("font-size: 11px; color: #888888;")
+        self.lbl_brand.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        self.lbl_tagline.setAlignment(Qt.AlignmentFlag.AlignLeft)
         brand_layout.addWidget(self.lbl_brand)
         brand_layout.addWidget(self.lbl_tagline)
-        header_layout.addLayout(brand_layout)
+        self.lbl_tagline.setWordWrap(True)
 
         # SSID Connection Badge
         self.lbl_ssid = QLabel("Connected")
@@ -131,13 +148,14 @@ class MainWindow(QMainWindow):
 
         # Whitelist / Hotspot Master Switch
         self.btn_whitelist_toggle = QPushButton(self.translator.tr("toggle_whitelist"))
+        self.btn_whitelist_toggle.setIcon(symbol_icon(0xea18, "#ffffff", 18))
         self.btn_whitelist_toggle.setCheckable(True)
         self.btn_whitelist_toggle.setChecked(self._whitelist_mode)
         self.btn_whitelist_toggle.clicked.connect(self.toggle_whitelist_mode)
         self._update_whitelist_button_style()
         header_layout.addWidget(self.btn_whitelist_toggle)
 
-        root_layout.addWidget(header_frame)
+
 
         # 3. Main Content Split: Sidebar + Stacked Views
         content_layout = QHBoxLayout()
@@ -147,7 +165,6 @@ class MainWindow(QMainWindow):
         # Sidebar List
         self.sidebar = QListWidget()
         self.sidebar.setProperty("class", "sidebar")
-        self.sidebar.setFixedWidth(240)
 
         self.item_monitor = QListWidgetItem(self.translator.tr("nav_monitor"))
         self.item_updates = QListWidgetItem(self.translator.tr("nav_updates"))
@@ -160,7 +177,33 @@ class MainWindow(QMainWindow):
         self.sidebar.addItem(self.item_settings)
 
         self.sidebar.currentRowChanged.connect(self._on_sidebar_changed)
-        content_layout.addWidget(self.sidebar)
+        rail = Waves("#187bea", rail=True)
+        rail.setObjectName("navigationRail")
+        self.rail = rail
+        rail.setFixedWidth(232)
+        rail_layout = QVBoxLayout(rail)
+        rail_layout.setContentsMargins(12, 24, 12, 16)
+        logo = QLabel()
+        logo.setPixmap(self.windowIcon().pixmap(36, 36))
+        identity = QHBoxLayout()
+        identity.addWidget(logo)
+        identity.addLayout(brand_layout, 1)
+        rail_layout.addLayout(identity)
+        rail_layout.addSpacing(22)
+        self.sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        rail_layout.addWidget(self.sidebar, 1)
+        self.btn_theme = QPushButton()
+        self.btn_theme.clicked.connect(self._switch_theme)
+        self.btn_history = QPushButton()
+        self.btn_history.clicked.connect(lambda: self.show_rule_history())
+        rail_layout.addWidget(self.btn_history)
+        header_layout.insertWidget(2, self.btn_theme)
+        self.btn_theme.setFixedSize(40, 36)
+        self.btn_theme.setStyleSheet("padding: 0; font-size: 21px;")
+        self.btn_restore = QPushButton()
+        rail_layout.addWidget(self.btn_restore)
+        rail_layout.addSpacing(86)
+        content_layout.addWidget(rail)
 
         # Stacked Views
         self.stack = QStackedWidget()
@@ -175,7 +218,25 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.view_analytics)
         self.stack.addWidget(self.view_settings)
 
-        content_layout.addWidget(self.stack)
+        self.btn_restore.clicked.connect(self.view_settings._on_factory_reset_clicked)
+        column = QVBoxLayout()
+        column.setSpacing(0)
+        column.addWidget(header_frame)
+        self.trial_bar = QFrame()
+        trial_layout = QHBoxLayout(self.trial_bar)
+        self.trial_label = QLabel()
+        self.trial_label.setWordWrap(True)
+        trial_layout.addWidget(self.trial_label, 1)
+        self.btn_confirm = QPushButton()
+        self.btn_confirm.clicked.connect(self.confirm_trial)
+        trial_layout.addWidget(self.btn_confirm)
+        self.btn_cancel_trial = QPushButton()
+        self.btn_cancel_trial.clicked.connect(self.toggle_whitelist_mode)
+        trial_layout.addWidget(self.btn_cancel_trial)
+        self.trial_bar.hide()
+        column.addWidget(self.trial_bar)
+        column.addWidget(self.stack, 1)
+        content_layout.addLayout(column, 1)
         root_layout.addLayout(content_layout)
 
         self.sidebar.setCurrentRow(0)
@@ -191,25 +252,23 @@ class MainWindow(QMainWindow):
         self.tray_mgr = SystemTrayManager(self)
         self.tray_mgr.update_whitelist_state(self._whitelist_mode)
 
-        # 3. Connect Traffic Engine Signals
-        aggregator = self.traffic_engine._aggregator_thread
-        if aggregator:
-            aggregator.stats_updated.connect(self._on_stats_updated)
-            aggregator.quota_alert.connect(self._on_quota_alert)
-
-        # 4. Start Traffic Engine
         self.traffic_engine.start()
-
-        # Re-connect signals if aggregator was started inside start()
-        if self.traffic_engine._aggregator_thread:
-            self.traffic_engine._aggregator_thread.stats_updated.connect(self._on_stats_updated)
-            self.traffic_engine._aggregator_thread.quota_alert.connect(self._on_quota_alert)
+        aggregator = self.traffic_engine._aggregator_thread
+        aggregator.stats_updated.connect(self._on_stats_updated)
+        aggregator.quota_alert.connect(self._on_quota_alert)
 
         # 5. Periodic Network & Profile Checker (every 4 seconds)
         self.net_timer = QTimer(self)
         self.net_timer.timeout.connect(self._check_network_profile)
+        self.trial_timer = QTimer(self)
+        self.trial_timer.timeout.connect(self.sync_saver)
+        self.trial_timer.start(500)
         self.net_timer.start(4000)
         self._check_network_profile()
+
+    def _switch_theme(self):
+        combo = self.view_settings.combo_theme
+        combo.setCurrentIndex(1 - combo.currentIndex())
 
     def apply_theme(self, theme_name: str):
         styles_dir = os.path.join(os.path.dirname(__file__), "styles")
@@ -220,22 +279,37 @@ class MainWindow(QMainWindow):
                     qss = f.read()
                 app = QApplication.instance()
                 if app:
+                    app.setProperty("hajezTheme", theme_name)
                     app.setStyleSheet(qss)
+                    if hasattr(self, "btn_theme"):
+                        self.btn_theme.setText("☾" if theme_name == "light" else "☼")
                 logger.info(f"Theme {theme_name} applied.")
             except Exception as e:
                 logger.error(f"Failed to apply theme {theme_name}: {e}")
 
     def retranslate_ui(self):
+        self.btn_history.setText(self.translator.tr("rule_history"))
+        self.btn_confirm.setText(self.translator.tr("trial_keep"))
+        self.btn_cancel_trial.setText(self.translator.tr("trial_cancel"))
+        self.btn_restore.setText(self.translator.tr("btn_factory_reset"))
+        self.btn_theme.setText("☾" if self.storage.get_setting("theme", "dark") == "light" else "☼")
+        self.btn_theme.setToolTip(self.translator.tr("theme_switch"))
+        self.btn_theme.setAccessibleName(self.btn_theme.toolTip())
+        for button, key in zip(self.caption.controls, ("window_min", "window_size", "window_close")):
+            button.setAccessibleName(self.translator.tr(key))
+            button.setToolTip(button.accessibleName())
+        for page in (self.view_settings, self.view_updates, self.view_analytics):
+            page.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.translator.current_language == "ar"
+                                    else Qt.LayoutDirection.LeftToRight)
         self.lbl_brand.setText(self.translator.tr("app_name"))
         self.lbl_tagline.setText(self.translator.tr("app_tagline"))
         self.lbl_admin_warning.setText(self.translator.tr("admin_required_banner"))
         self.btn_elevate.setText(self.translator.tr("btn_elevate"))
 
-        self.item_monitor.setText(self.translator.tr("nav_monitor"))
-        self.item_updates.setText(self.translator.tr("nav_updates"))
-        self.item_analytics.setText(self.translator.tr("nav_analytics"))
-        self.item_settings.setText(self.translator.tr("nav_settings"))
-
+        for item, code, key in ((self.item_monitor, 0xe9d9, "nav_monitor"), (self.item_updates, 0xe80a, "nav_updates"),
+                                (self.item_analytics, 0xe9ec, "nav_analytics"), (self.item_settings, 0xe713, "nav_settings")):
+            item.setIcon(symbol_icon(code, "#6598c8"))
+            item.setText(self.translator.tr(key))
         self._update_whitelist_button_style()
 
     def _on_sidebar_changed(self, row: int):
@@ -247,16 +321,27 @@ class MainWindow(QMainWindow):
         # Update header speed badges
         dl_str = self.translator.format_speed(dl_speed)
         ul_str = self.translator.format_speed(ul_speed)
-        self.lbl_dl_badge.setText(f"DL: {dl_str}")
-        self.lbl_ul_badge.setText(f"UL: {ul_str}")
+        self.lbl_dl_badge.setText(f"↓  DL: {dl_str}")
+        self.lbl_ul_badge.setText(f"↑  UL: {ul_str}")
 
         # Update Live Monitor View
         self.view_monitor.update_data(stats_list)
+        dl, ul = self.traffic_engine.session_totals
+        for key, value in (("col_session", dl + ul), ("session_dl", dl), ("session_ul", ul)):
+            self.view_monitor.metrics[key][1].setText(self.translator.format_bytes(value))
+        if not self.traffic_engine.windivert_active:
+            for badge in (self.lbl_dl_badge, self.lbl_ul_badge):
+                badge.setText("—")
+                badge.setToolTip(self.translator.tr("capture_off"))
 
         # Update Floating Mini-Widget
         today_dl, today_ul = self.storage.get_today_total_traffic()
         today_total = today_dl + today_ul
         self.floating_widget.update_stats(dl_speed, ul_speed, today_total)
+        self.view_monitor.usage_summary.setText(
+            f"{self.lbl_dl_badge.text()}      {self.lbl_ul_badge.text()}\n"
+            f"{self.translator.tr('col_today')}  {self.translator.format_bytes(today_total)}"
+        )
 
         # Update Tray Tooltip
         self.tray_mgr.update_tooltip(dl_speed, ul_speed)
@@ -264,8 +349,10 @@ class MainWindow(QMainWindow):
         # If Whitelist mode is active, enforce outbound firewall block for non-whitelisted apps
         if self._whitelist_mode:
             active_exes = {s["exe_path"] for s in stats_list if s.get("exe_path")}
-            whitelisted = self.storage.get_whitelisted_apps()
-            self.firewall.apply_whitelist_mode(whitelisted, active_exes)
+            try:
+                self.saver.enforce(active_exes)
+            except Exception:
+                logger.exception("Saver enforcement failed")
 
     def _on_quota_alert(self, alert_type: str, msg: str):
         is_warn = (alert_type != "info")
@@ -277,26 +364,56 @@ class MainWindow(QMainWindow):
         ssid = conn["ssid"]
         med = conn["medium"]
 
-        self.lbl_ssid.setText(f"{self.translator.tr('status_connected')}: {ssid} ({med})")
+        self.lbl_ssid.setText(self.translator.tr("status_disconnected") if med == "Disconnected"
+                              else f"{self.translator.tr('status_connected')} · {ssid} ({med})")
 
         # Auto-engage Whitelist Mode if connecting to configured Hotspot
-        if info["changed"] and info["should_whitelist"] and not self._whitelist_mode:
-            self.toggle_whitelist_mode()
-            self.tray_mgr.show_notification("HajezNet", self.translator.tr("hotspot_auto_msg"))
+        skipped = self.storage.get_setting("saver_skipped", None)
+        if info["changed"] and skipped and skipped != ssid:
+            self.storage.set_setting("saver_skipped", None)
+        if info["changed"] and info["should_whitelist"] and not self._whitelist_mode and skipped != ssid:
+            self.toggle_whitelist_mode(network=ssid)
 
-    def toggle_whitelist_mode(self):
-        self._whitelist_mode = not self._whitelist_mode
-        self.storage.set_setting("whitelist_mode_enabled", self._whitelist_mode)
+    def show_rule_history(self, path=""):
+        RuleHistory(self, path).exec()
+
+    def sync_saver(self):
+        trial = self.saver.trial()
+        if trial:
+            remaining = self.saver.remaining(trial)
+            if not remaining:
+                try:
+                    self.saver.expire(trial["token"])
+                except Exception:
+                    logger.exception("Rollback pending")
+            self.trial_label.setText(self.translator.tr("trial_count").format(remaining))
+        self.trial_bar.setVisible(bool(self.saver.trial()))
+        enabled = bool(self.storage.get_setting("whitelist_mode_enabled", False))
+        if self._whitelist_mode != enabled:
+            self._whitelist_mode = enabled
+            self._update_whitelist_button_style()
+            self.tray_mgr.update_whitelist_state(enabled)
+
+    def confirm_trial(self):
+        trial = self.saver.trial()
+        if trial:
+            self.saver.confirm(trial["token"])
+        self.sync_saver()
+
+    def toggle_whitelist_mode(self, checked=False, *, network=""):
+        try:
+            if self._whitelist_mode or self.saver.trial():
+                self.saver.stop()
+            elif self.saver.begin(network):
+                self.show_and_activate()
+        except Exception as exc:
+            QMessageBox.warning(self, self.translator.tr("toggle_whitelist"),
+                                self.translator.tr("saver_failed") + "\n" + str(exc))
+        self.sync_saver()
         self._update_whitelist_button_style()
-        self.tray_mgr.update_whitelist_state(self._whitelist_mode)
-
-        if not self._whitelist_mode:
-            # Revert whitelist blocks (keep individual user blocks)
-            all_rules = self.storage.get_all_app_rules()
-            individually_blocked = {p for p, r in all_rules.items() if r.get("block_mode", 0) > 0}
-            self.firewall.disable_whitelist_mode(individually_blocked)
 
     def _update_whitelist_button_style(self):
+        self.btn_whitelist_toggle.setChecked(self._whitelist_mode)
         if self._whitelist_mode:
             self.btn_whitelist_toggle.setText(self.translator.tr("status_whitelist_on"))
             self.btn_whitelist_toggle.setProperty("class", "btn-danger")
@@ -325,9 +442,42 @@ class MainWindow(QMainWindow):
         self.activateWindow()
 
     def refresh_all_views(self):
+        for card in self.view_updates._service_cards:
+            card.refresh()
         self.view_updates.refresh_metered_status()
         self.view_updates.refresh_updaters()
         self.view_analytics.refresh()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "rail"):
+            self.rail.setFixedWidth(max(185, min(285, round(self.width() / 6))))
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if hasattr(self, "caption") and event.type() == event.Type.WindowStateChange:
+            self.caption.controls[1].setText("❐" if self.isMaximized() else "□")
+
+    def nativeEvent(self, kind, message):
+        # Give Windows the physical edge coordinates for native border resizing.
+        if sys.platform == "win32" and not self.isMaximized() and not self.isFullScreen():
+            import ctypes
+            from ctypes import wintypes
+            msg = wintypes.MSG.from_address(int(message))
+            if msg.message == 0x84:  # WM_NCHITTEST
+                rect = wintypes.RECT()
+                if ctypes.windll.user32.GetWindowRect(msg.hWnd, ctypes.byref(rect)):
+                    x = ctypes.c_short(msg.lParam & 0xffff).value
+                    y = ctypes.c_short((msg.lParam >> 16) & 0xffff).value
+                    border = round(5 * self.devicePixelRatioF())
+                    if rect.left <= x < rect.right and rect.top <= y < rect.bottom:
+                        horizontal = -1 if x < rect.left+border else int(x >= rect.right-border)
+                        vertical = -1 if y < rect.top+border else int(y >= rect.bottom-border)
+                        hit = {(-1,-1):13, (0,-1):12, (1,-1):14, (-1,0):10,
+                               (1,0):11, (-1,1):16, (0,1):15, (1,1):17}.get((horizontal, vertical))
+                        if hit:
+                            return True, hit
+        return super().nativeEvent(kind, message)
 
     def closeEvent(self, event: QCloseEvent):
         # Minimize to system tray on close instead of exiting

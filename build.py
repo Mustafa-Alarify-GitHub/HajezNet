@@ -91,6 +91,13 @@ def build_pyinstaller():
 
     print(f"Executing: {' '.join(cmd)}")
     subprocess.run(cmd, check=True)
+    rescue_cmd = [sys.executable, "-m", "PyInstaller", "--onefile", "--windowed", "--noconfirm",
+                  "--name=HajezNetRescue", f"--manifest={manifest_path}",
+                  "--distpath", os.path.join(project_root, "dist", "HajezNet"),
+                  os.path.join(project_root, "rescue.py")]
+    if os.path.exists(ico_file):
+        rescue_cmd.insert(-1, f"--icon={ico_file}")
+    subprocess.run(rescue_cmd, check=True)
     print("\n[SUCCESS] HajezNet build completed! Executable is located in dist/HajezNet/")
 
 

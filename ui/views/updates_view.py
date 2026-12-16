@@ -27,6 +27,9 @@ class ServiceCard(QFrame):
     def __init__(self, service_name: str, label_key: str, update_mgr: WindowsUpdateManager, parent=None):
         super().__init__(parent)
         self.service_name = service_name
+        self.temp_timer = QTimer(self)
+        self.temp_timer.setSingleShot(True)
+        self.temp_timer.timeout.connect(lambda: self.update_mgr.set_service_state("wuauserv", False))
         self.label_key = label_key
         self.update_mgr = update_mgr
         self.translator = Translator.get_instance()
@@ -111,7 +114,7 @@ class ServiceCard(QFrame):
             "Windows Update has been temporarily enabled. It will automatically disable again after 2 hours."
         )
         # 2 hours = 7,200,000 ms
-        QTimer.singleShot(7200000, lambda: self.update_mgr.set_service_state("wuauserv", False))
+        self.temp_timer.start(7200000)
 
 
 class UpdatesView(QWidget):
