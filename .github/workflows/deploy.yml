@@ -25,6 +25,6 @@ jobs:
               exit 1
             fi
             cd /var/www/hajeznet
+            git config core.fileMode false
             git pull origin main
             chown -R www-data:www-data /var/www/hajeznet/website
-            chmod -R 755 /var/www/hajeznet/website
