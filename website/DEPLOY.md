@@ -18,7 +18,7 @@ sudo chmod -R 755 /var/www/hajeznet/website
 ```
 *(إذا كان المستودع خاصاً Private، استخدم مفتاح SSH Deploy Key أو توكن GitHub: `https://<GITHUB_TOKEN>@github.com/Mustafa-Alarify-GitHub/HajezNet.git`).*
 
-## 3. إعداد DNS
+## 3. إعداد DNS  س
 أضف سجل `A` لنطاق `firesoft.dev`:
 - **Type:** `A`
 - **Name:** `hajeznet`
