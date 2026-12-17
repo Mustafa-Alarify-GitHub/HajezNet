@@ -19,16 +19,12 @@ PUBLISHER = "FireSoft"
 WEBSITE = "https://hajeznet.firesoft.dev"
 PAYLOAD_NAME = f"HajezNet-v{VERSION}-Windows-x64.zip"
 
-RLM = "\u200F"
-
-
-def rtl_text(text: str) -> str:
-    """Wrap Arabic text with RLM + RLE/PDF so Tkinter displays mixed AR/EN & punctuation cleanly."""
-    return f"\u202B{text}\u202C"
-
-
 def resource_path(rel: str) -> Path:
-    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    if hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / rel
+    base = Path(__file__).resolve().parent
+    if Path(rel).parts[0] == "assets":
+        base = base.parent
     return base / rel
 
 
@@ -147,327 +143,404 @@ def perform_install(install_dir: Path, desktop_shortcut: bool, start_menu: bool,
 
 
 def run_gui():
-    try:
-        import ctypes
-        ctypes.windll.shcore.SetProcessDpiAwareness(1)
-    except Exception:
-        pass
+    from PySide6.QtCore import QPointF, QRectF, Qt, QThread, Signal
+    from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPen, QPixmap, QPolygonF
+    from PySide6.QtWidgets import (
+        QApplication, QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+        QMessageBox, QProgressBar, QProxyStyle, QPushButton, QScrollArea, QStyle, QVBoxLayout, QWidget,
+    )
 
-    import tkinter as tk
-    from tkinter import filedialog, messagebox, ttk
-
-    lang = {"code": "ar"}
     texts = {
         "ar": {
             "title": f"تثبيت حاجز نت v{VERSION} — FireSoft",
-            "heading": rtl_text("معالج تثبيت حاجز نت"),
-            "sub": rtl_text(f"الإصدار {VERSION} لويندوز 10 و 11 (64 بت) • تطوير FireSoft"),
-            "dir_lbl": rtl_text("مسار التثبيت:"),
-            "browse": rtl_text("استعراض..."),
-            "opt_desktop": rtl_text("إنشاء اختصار على سطح المكتب"),
-            "opt_start": rtl_text("إضافة اختصار في قائمة ابدأ مع أداة إنقاذ الشبكة"),
-            "opt_auto": rtl_text("تشغيل تلقائي مصغّراً مع بدء ويندوز"),
-            "opt_launch": rtl_text("تشغيل حاجز نت مباشرة بعد اكتمال التثبيت"),
+            "heading": 'معالج تثبيت <span style="color:#5ccaff">حاجز نت</span>',
+            "version": f'الإصدار <span dir="ltr">v{VERSION}</span> • لويندوز 10 و11 (64 بت)',
+            "developer": 'تطوير فريق <a href="https://firesoft.dev/" style="color:#63ceff">FireSoft</a>',
+            "directory": "مسار التثبيت:",
+            "browse": "استعراض…",
+            "options": (
+                "إنشاء اختصار على سطح المكتب",
+                "إضافة اختصار في قائمة ابدأ مع أداة إنقاذ الشبكة",
+                "تشغيل تلقائي مصغّرًا مع بدء ويندوز",
+                "تشغيل حاجز نت مباشرة بعد اكتمال التثبيت",
+            ),
             "install": "تثبيت الآن",
-            "installing": rtl_text("جاري تثبيت الملفات وتهيئة الاختصارات..."),
-            "done_btn": "إنهاء",
+            "retry": "إعادة المحاولة",
+            "finish": "إنهاء",
             "cancel": "إلغاء",
-            "done_msg": rtl_text("تم تثبيت حاجز نت بنجاح!"),
-            "lang_btn": "English",
+            "close": "إغلاق",
+            "ready": "جاهز لتثبيت حاجز نت",
+            "installing": "جارٍ تثبيت الملفات وتهيئة الاختصارات…",
+            "done": "تم تثبيت حاجز نت بنجاح",
+            "failed": "تعذّر إكمال التثبيت",
+            "invalid_path": "أدخل مسار تثبيت مطلقًا أو اختر مجلدًا من زر الاستعراض.",
+            "launch_error": "تعذّر تشغيل حاجز نت.",
+            "language": "English",
         },
         "en": {
             "title": f"HajezNet v{VERSION} Setup — FireSoft",
-            "heading": "HajezNet Setup Wizard",
-            "sub": f"Version {VERSION} for Windows 10 / 11 (64-bit) • By FireSoft",
-            "dir_lbl": "Installation Folder:",
-            "browse": "Browse...",
-            "opt_desktop": "Create Desktop shortcut",
-            "opt_start": "Create Start Menu shortcuts (includes HajezNetRescue)",
-            "opt_auto": "Start automatically minimized with Windows (--minimized)",
-            "opt_launch": "Launch HajezNet after setup finishes",
-            "install": "Install Now",
-            "installing": "Installing files and creating shortcuts...",
-            "done_btn": "Finish",
+            "heading": '<span style="color:#5ccaff">HajezNet</span> Setup Wizard',
+            "version": f"Version v{VERSION} • Windows 10 and 11 (64-bit)",
+            "developer": 'Developed by the <a href="https://firesoft.dev/" style="color:#63ceff">FireSoft</a> team',
+            "directory": "Installation folder:",
+            "browse": "Browse…",
+            "options": (
+                "Create a desktop shortcut",
+                "Add Start menu shortcuts for HajezNet and Rescue",
+                "Start minimized automatically with Windows",
+                "Launch HajezNet after setup finishes",
+            ),
+            "install": "Install now",
+            "retry": "Try again",
+            "finish": "Finish",
             "cancel": "Cancel",
-            "done_msg": "HajezNet has been installed successfully!",
-            "lang_btn": "العربية",
+            "close": "Close",
+            "ready": "Ready to install HajezNet",
+            "installing": "Installing files and creating shortcuts…",
+            "done": "HajezNet was installed successfully",
+            "failed": "Setup could not finish",
+            "invalid_path": "Enter an absolute installation path or choose a folder with Browse.",
+            "launch_error": "HajezNet could not start.",
+            "language": "العربية",
         },
     }
 
-    BG = "#0D1525"
-    HEADER_BG = "#13223F"
-    CARD_BG = "#152035"
-    BORDER = "#2B3B59"
-    ACCENT = "#147DF5"
+    class SetupStyle(QProxyStyle):
+        def drawPrimitive(self, element, option, painter, widget=None):
+            if element != QStyle.PrimitiveElement.PE_IndicatorCheckBox:
+                super().drawPrimitive(element, option, painter, widget)
+                return
+            state = option.state
+            checked = bool(state & QStyle.StateFlag.State_On)
+            enabled = bool(state & QStyle.StateFlag.State_Enabled)
+            rect = QRectF(option.rect).adjusted(1, 1, -1, -1)
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(QColor("#33baff" if checked else "#4d79a4"), 1.4))
+            painter.setBrush(QColor(("#087aef" if enabled else "#285982") if checked else "#0c203a"))
+            painter.drawRoundedRect(rect, 4, 4)
+            if checked:
+                tick = QPolygonF([
+                    QPointF(rect.left() + rect.width() * x, rect.top() + rect.height() * y)
+                    for x, y in ((.23, .51), (.43, .70), (.77, .32))
+                ])
+                painter.setPen(QPen(QColor("#f2f8ff"), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+                painter.drawPolyline(tick)
+            painter.restore()
 
-    root = tk.Tk()
-    root.configure(bg=BG)
-    root.resizable(False, False)
+    class InstallWorker(QThread):
+        progress = Signal(int)
+        installed = Signal(object)
+        failed = Signal(str)
 
-    ico = resource_path("assets/icon.ico")
-    if ico.exists():
-        try:
-            root.iconbitmap(str(ico))
-        except Exception:
-            pass
+        def __init__(self, directory, options, parent):
+            super().__init__(parent)
+            self.directory = directory
+            self.options = options
 
-    style = ttk.Style(root)
-    style.theme_use("clam")
-    style.configure(
-        "Hajez.Horizontal.TProgressbar",
-        troughcolor=CARD_BG,
-        background=ACCENT,
-        bordercolor=BORDER,
-        lightcolor="#29A5FF",
-        darkcolor=ACCENT,
-        thickness=12,
-    )
-
-    # 1. Header (pinned top)
-    header = tk.Frame(root, bg=HEADER_BG, padx=22, pady=16)
-    header.pack(side="top", fill="x")
-
-    btn_lang = tk.Button(
-        header, bg="#1C2E52", fg="#E2E8F0", activebackground="#243B68", activeforeground="#FFFFFF",
-        relief="flat", font=("Segoe UI", 9, "bold"), padx=12, pady=4, cursor="hand2"
-    )
-    btn_lang.pack(side="left", anchor="n")
-
-    header_brand = tk.Frame(header, bg=HEADER_BG)
-    header_brand.pack(side="right", fill="x", expand=True)
-
-    icon_img_ref = None
-    png_icon = resource_path("assets/icon-48.png")
-    lbl_logo = None
-    if png_icon.exists():
-        try:
-            icon_img_ref = tk.PhotoImage(file=str(png_icon))
-            lbl_logo = tk.Label(header_brand, image=icon_img_ref, bg=HEADER_BG)
-            lbl_logo.image = icon_img_ref
-        except Exception:
-            lbl_logo = None
-
-    title_col = tk.Frame(header_brand, bg=HEADER_BG)
-    lbl_head = tk.Label(title_col, bg=HEADER_BG, fg="#FFFFFF", font=("Segoe UI", 14, "bold"))
-    lbl_head.pack(anchor="e")
-    lbl_sub = tk.Label(title_col, bg=HEADER_BG, fg="#7DD3FC", font=("Segoe UI", 9))
-    lbl_sub.pack(anchor="e", pady=(2, 0))
-
-    # Thin divider under header
-    tk.Frame(root, bg=BORDER, height=1).pack(side="top", fill="x")
-
-    # 2. Footer (pinned bottom BEFORE body so buttons are NEVER clipped at any DPI!)
-    tk.Frame(root, bg=BORDER, height=1).pack(side="bottom", fill="x")
-    footer = tk.Frame(root, bg="#0B1220", padx=24, pady=14)
-    footer.pack(side="bottom", fill="x")
-
-    # 3. Main Body (fills remaining space cleanly)
-    body = tk.Frame(root, bg=BG, padx=24, pady=18)
-    body.pack(side="top", fill="both", expand=True)
-
-    lbl_dir = tk.Label(body, bg=BG, fg="#CBD5E1", font=("Segoe UI", 10, "bold"))
-    lbl_dir.pack(fill="x", pady=(0, 6))
-
-    dir_row = tk.Frame(body, bg=BG)
-    dir_row.pack(fill="x", pady=(0, 16))
-    default_dir = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "HajezNet"
-    dir_var = tk.StringVar(value=str(default_dir))
-    entry_dir = tk.Entry(
-        dir_row, textvariable=dir_var, bg=CARD_BG, fg="#FFFFFF", insertbackground="#FFFFFF",
-        relief="flat", highlightthickness=1, highlightbackground=BORDER, highlightcolor=ACCENT,
-        font=("Segoe UI", 10)
-    )
-
-    def choose_dir():
-        d = filedialog.askdirectory(initialdir=dir_var.get())
-        if d:
-            dir_var.set(str(Path(d) / "HajezNet") if Path(d).name.lower() != "hajeznet" else d)
-
-    btn_browse = tk.Button(
-        dir_row, command=choose_dir, bg="#1E2F4F", fg="#FFFFFF",
-        activebackground="#273D66", activeforeground="#FFFFFF",
-        relief="flat", font=("Segoe UI", 9, "bold"), padx=14, pady=6, cursor="hand2"
-    )
-
-    # Custom cleanly-aligned checkbox rows (avoids Tkinter RTL staircase bug completely)
-    var_desktop = tk.BooleanVar(value=True)
-    var_start = tk.BooleanVar(value=True)
-    var_auto = tk.BooleanVar(value=False)
-    var_launch = tk.BooleanVar(value=True)
-
-    options_box = tk.Frame(body, bg=CARD_BG, padx=14, pady=10, highlightthickness=1, highlightbackground=BORDER)
-    options_box.pack(fill="x", pady=(0, 14))
-
-    option_rows = []
-    for var, key in (
-        (var_desktop, "opt_desktop"),
-        (var_start, "opt_start"),
-        (var_auto, "opt_auto"),
-        (var_launch, "opt_launch"),
-    ):
-        row = tk.Frame(options_box, bg=CARD_BG, cursor="hand2")
-        row.pack(fill="x", pady=4)
-
-        box_lbl = tk.Label(
-            row, width=2, font=("Segoe UI", 9, "bold"), relief="flat",
-            padx=2, pady=0, cursor="hand2"
-        )
-        txt_lbl = tk.Label(row, bg=CARD_BG, fg="#E2E8F0", font=("Segoe UI", 9), cursor="hand2")
-
-        def make_sync(v=var, b=box_lbl):
-            def sync():
-                if v.get():
-                    b.config(text="✓", bg=ACCENT, fg="#FFFFFF")
-                else:
-                    b.config(text="", bg="#0D1525", fg="#0D1525")
-            return sync
-
-        sync_fn = make_sync()
-
-        def make_toggle(v=var, fn=sync_fn):
-            def toggle(_event=None):
-                v.set(not v.get())
-                fn()
-            return toggle
-
-        toggle_fn = make_toggle()
-        row.bind("<Button-1>", toggle_fn)
-        box_lbl.bind("<Button-1>", toggle_fn)
-        txt_lbl.bind("<Button-1>", toggle_fn)
-        sync_fn()
-
-        option_rows.append((row, box_lbl, txt_lbl, key))
-
-    lbl_status = tk.Label(body, text="", bg=BG, fg="#7DD3FC", font=("Segoe UI", 9, "bold"))
-    lbl_status.pack(fill="x", pady=(4, 6))
-
-    progress = ttk.Progressbar(body, mode="determinate", maximum=100, style="Hajez.Horizontal.TProgressbar")
-    progress.pack(fill="x")
-
-    installed_exe = {"path": None}
-
-    def start_install():
-        if installed_exe["path"]:
-            if var_launch.get() and installed_exe["path"].exists():
-                subprocess.Popen([str(installed_exe["path"])], cwd=str(installed_exe["path"].parent))
-            root.destroy()
-            return
-
-        btn_install.config(state="disabled")
-        btn_cancel.config(state="disabled")
-        btn_browse.config(state="disabled")
-        lbl_status.config(text=texts[lang["code"]]["installing"], fg="#7DD3FC")
-
-        def worker():
+        def run(self):
             try:
-                exe = perform_install(
-                    Path(dir_var.get().strip()),
-                    var_desktop.get(),
-                    var_start.get(),
-                    var_auto.get(),
-                    progress_cb=lambda p: root.after(0, lambda v=p: progress.configure(value=v)),
-                )
-                installed_exe["path"] = exe
-
-                def on_done():
-                    lbl_status.config(text=texts[lang["code"]]["done_msg"], fg="#4ECA83")
-                    btn_install.config(state="normal", text=texts[lang["code"]]["done_btn"], bg="#10B981")
-                    btn_cancel.config(state="normal")
-
-                root.after(0, on_done)
+                exe = perform_install(self.directory, *self.options, progress_cb=self.progress.emit)
             except Exception as exc:
-                root.after(0, lambda: (
-                    messagebox.showerror("HajezNet Setup", str(exc)),
-                    btn_install.config(state="normal"),
-                    btn_cancel.config(state="normal"),
-                    btn_browse.config(state="normal"),
-                ))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    btn_install = tk.Button(
-        footer, command=start_install, bg=ACCENT, fg="#FFFFFF",
-        activebackground="#0B63CE", activeforeground="#FFFFFF",
-        relief="flat", font=("Segoe UI", 10, "bold"), padx=28, pady=8, cursor="hand2"
-    )
-    btn_cancel = tk.Button(
-        footer, command=root.destroy, bg="#1C2C46", fg="#CBD5E1",
-        activebackground="#263B5E", activeforeground="#FFFFFF",
-        relief="flat", font=("Segoe UI", 10), padx=18, pady=8, cursor="hand2"
-    )
-
-    def apply_lang():
-        is_ar = lang["code"] == "ar"
-        t = texts[lang["code"]]
-        anc = "e" if is_ar else "w"
-        primary_side = "right" if is_ar else "left"
-        secondary_side = "left" if is_ar else "right"
-
-        root.title(t["title"])
-        btn_lang.pack_forget()
-        header_brand.pack_forget()
-        btn_lang.pack(side=secondary_side, anchor="n")
-        header_brand.pack(side=primary_side, fill="x", expand=True)
-
-        if lbl_logo:
-            lbl_logo.pack_forget()
-            lbl_logo.pack(side=primary_side, padx=(12, 0) if is_ar else (0, 12))
-        title_col.pack_forget()
-        title_col.pack(side=primary_side, fill="x", expand=True)
-
-        lbl_head.config(text=t["heading"], anchor=anc, justify="right" if is_ar else "left")
-        lbl_head.pack_configure(anchor=anc)
-        lbl_sub.config(text=t["sub"], anchor=anc, justify="right" if is_ar else "left")
-        lbl_sub.pack_configure(anchor=anc)
-
-        lbl_dir.config(text=t["dir_lbl"], anchor=anc)
-        entry_dir.pack_forget()
-        btn_browse.pack_forget()
-        btn_browse.config(text=t["browse"])
-        if is_ar:
-            btn_browse.pack(side="right", padx=(10, 0))
-            entry_dir.pack(side="left", fill="x", expand=True, ipady=6)
-        else:
-            entry_dir.pack(side="left", fill="x", expand=True, ipady=6, padx=(0, 10))
-            btn_browse.pack(side="right")
-
-        for _row, box_lbl, txt_lbl, key in option_rows:
-            box_lbl.pack_forget()
-            txt_lbl.pack_forget()
-            txt_lbl.config(text=t[key], anchor=anc, justify="right" if is_ar else "left")
-            if is_ar:
-                box_lbl.pack(side="right", padx=(10, 0))
-                txt_lbl.pack(side="right", fill="x", expand=True)
+                self.failed.emit(str(exc))
             else:
-                box_lbl.pack(side="left", padx=(0, 10))
-                txt_lbl.pack(side="left", fill="x", expand=True)
+                self.installed.emit(exe)
 
-        lbl_status.config(anchor=anc)
-        btn_install.pack_forget()
-        btn_cancel.pack_forget()
-        btn_install.config(text=t["done_btn"] if installed_exe["path"] else t["install"])
-        btn_cancel.config(text=t["cancel"])
-        btn_install.pack(side=primary_side)
-        btn_cancel.pack(side=secondary_side)
-        btn_lang.config(text=t["lang_btn"])
+    class SetupWindow(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.language = "ar"
+            self.status = "ready"
+            self.worker = None
+            self.installed_exe = None
+            self.setObjectName("setupWindow")
+            self.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
+            screen = self.screen().availableGeometry()
+            self.setMinimumWidth(min(600, screen.width() - 16))
+            self.setMinimumHeight(min(480, screen.height() - 48))
 
-        # Auto-size cleanly to fit DPI scaling with zero clipped widgets
-        root.update_idletasks()
-        req_w = max(580, root.winfo_reqwidth() + 20)
-        req_h = max(470, root.winfo_reqheight() + 12)
-        sw = root.winfo_screenwidth()
-        sh = root.winfo_screenheight()
-        x = max(0, (sw - req_w) // 2)
-        y = max(0, (sh - req_h) // 2)
-        root.geometry(f"{req_w}x{req_h}+{x}+{y}")
+            outer = QVBoxLayout(self)
+            outer.setContentsMargins(24, 14, 24, 20)
+            outer.setSpacing(14)
+            scroll = QScrollArea()
+            scroll.setObjectName("setupScroll")
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            outer.addWidget(scroll, 1)
 
-    def toggle_lang():
-        lang["code"] = "en" if lang["code"] == "ar" else "ar"
-        apply_lang()
+            page = QWidget()
+            scroll.setWidget(page)
+            page_layout = QVBoxLayout(page)
+            page_layout.setContentsMargins(0, 0, 0, 0)
+            page_layout.setSpacing(8)
 
-    btn_lang.config(command=toggle_lang)
-    apply_lang()
-    root.mainloop()
+            compact = screen.height() < 800
+            narrow = screen.width() < 960
+            hero = QHBoxLayout()
+            hero.setSpacing(14)
+            page_layout.addLayout(hero)
+
+            logo = QLabel()
+            logo.setObjectName("setupLogo")
+            logo_size = 60 if narrow else 76
+            logo.setFixedSize(logo_size, logo_size)
+            logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            logo.setPixmap(QIcon(str(resource_path("assets/icon.ico"))).pixmap(logo_size - 16))
+            hero.addWidget(logo)
+
+            title_block = QVBoxLayout()
+            title_block.setSpacing(6)
+            hero.addLayout(title_block, 1)
+            title_block.addStretch()
+            self.heading = QLabel()
+            self.heading.setObjectName("setupHeading")
+            self.heading.setTextFormat(Qt.TextFormat.RichText)
+            self.heading.setWordWrap(True)
+            self.heading.setStyleSheet(f"font-size: {27 if narrow else 34}px;")
+            title_block.addWidget(self.heading)
+            self.subtitle = QLabel()
+            self.subtitle.setObjectName("setupSubtitle")
+            self.subtitle.setWordWrap(True)
+            self.subtitle.setTextFormat(Qt.TextFormat.RichText)
+            self.subtitle.setOpenExternalLinks(True)
+            self.subtitle.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+            title_block.addWidget(self.subtitle)
+            title_block.addStretch()
+
+            art = QLabel()
+            pixmap = QPixmap(str(resource_path("setup-hero.png")))
+            if not pixmap.isNull():
+                art.setPixmap(pixmap.scaled(
+                    190 if narrow else 258, 140 if compact else 178,
+                    Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation,
+                ))
+                hero.addWidget(art)
+
+            self.language_button = QPushButton()
+            self.language_button.setObjectName("languageButton")
+            self.language_button.clicked.connect(self.toggle_language)
+            hero.addWidget(self.language_button, alignment=Qt.AlignmentFlag.AlignTop)
+
+            panel = QFrame()
+            panel.setObjectName("setupPanel")
+            page_layout.addWidget(panel, 1)
+            panel_layout = QVBoxLayout(panel)
+            panel_layout.setContentsMargins(23, 16, 23, 16)
+            panel_layout.setSpacing(12)
+
+            self.path_label = QLabel()
+            self.path_label.setObjectName("pathLabel")
+            panel_layout.addWidget(self.path_label)
+            path_row = QHBoxLayout()
+            path_row.setSpacing(12)
+            panel_layout.addLayout(path_row)
+            self.browse = QPushButton()
+            self.browse.clicked.connect(self.choose_directory)
+            path_row.addWidget(self.browse)
+            default = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "HajezNet"
+            self.directory = QLineEdit(str(default))
+            self.directory.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+            self.directory.setAlignment(Qt.AlignmentFlag.AlignLeft)
+            self.path_label.setBuddy(self.directory)
+            path_row.addWidget(self.directory, 1)
+
+            choices = QFrame()
+            choices.setObjectName("setupChoices")
+            panel_layout.addWidget(choices, 1)
+            choices_layout = QVBoxLayout(choices)
+            choices_layout.setContentsMargins(14, 3, 14, 3)
+            choices_layout.setSpacing(0)
+            self.options = []
+            self.option_labels = []
+            for glyph, checked in zip(("\ue7f4", "\ue80a", "\ue7e8", "\ue768"), (True, True, False, True)):
+                if self.options:
+                    line = QFrame()
+                    line.setObjectName("setupDivider")
+                    line.setFixedHeight(1)
+                    choices_layout.addWidget(line)
+                row = QHBoxLayout()
+                row.setContentsMargins(7, 0, 7, 0)
+                row.setSpacing(13)
+                choices_layout.addLayout(row, 1)
+                icon = QLabel(glyph)
+                icon.setObjectName("setupOptionIcon")
+                icon.setFont(QFont("Segoe MDL2 Assets", 17))
+                icon.setFixedWidth(30)
+                row.addWidget(icon)
+                label = QLabel()
+                label.setWordWrap(True)
+                label.setMinimumHeight(38 if compact else 43)
+                row.addWidget(label, 1)
+                checkbox = QCheckBox()
+                checkbox.setChecked(checked)
+                label.setBuddy(checkbox)
+                row.addWidget(checkbox)
+                self.option_labels.append(label)
+                self.options.append(checkbox)
+
+            status_box = QFrame()
+            status_box.setObjectName("setupStatus")
+            panel_layout.addWidget(status_box)
+            status_layout = QVBoxLayout(status_box)
+            status_layout.setContentsMargins(15, 10, 15, 12)
+            status_layout.setSpacing(9)
+            self.status_label = QLabel()
+            self.status_label.setObjectName("setupStatusLabel")
+            status_layout.addWidget(self.status_label)
+            progress_row = QHBoxLayout()
+            progress_row.setSpacing(12)
+            status_layout.addLayout(progress_row)
+            self.progress = QProgressBar()
+            self.progress.setRange(0, 100)
+            self.progress.setValue(0)
+            self.progress.setTextVisible(False)
+            self.progress.setInvertedAppearance(False)
+            progress_row.addWidget(self.progress, 1)
+            self.percent = QLabel("0%")
+            self.percent.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+            self.percent.setMinimumWidth(43)
+            self.percent.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            progress_row.addWidget(self.percent)
+            self.progress.valueChanged.connect(lambda value: self.percent.setText(f"{value}%"))
+
+            footer = QHBoxLayout()
+            outer.addLayout(footer)
+            self.install = QPushButton()
+            self.install.setObjectName("setupInstall")
+            self.install.clicked.connect(self.start_install)
+            footer.addWidget(self.install)
+            footer.addStretch()
+            self.cancel = QPushButton()
+            self.cancel.setObjectName("setupCancel")
+            self.cancel.clicked.connect(self.close)
+            footer.addWidget(self.cancel)
+
+            self.apply_language()
+            width = min(1100, screen.width() - 32)
+            height = min(775, screen.height() - 48)
+            self.resize(width, height)
+            self.move(screen.center() - self.rect().center())
+
+        @property
+        def t(self):
+            return texts[self.language]
+
+        def apply_language(self):
+            direction = Qt.LayoutDirection.RightToLeft if self.language == "ar" else Qt.LayoutDirection.LeftToRight
+            self.setLayoutDirection(direction)
+            t = self.t
+            self.setWindowTitle(t["title"])
+            self.heading.setText(t["heading"])
+            self.subtitle.setText(f'{t["version"]} &nbsp;•&nbsp; {t["developer"]}')
+            self.language_button.setText(t["language"])
+            self.path_label.setText(t["directory"])
+            self.directory.setAccessibleName(t["directory"])
+            self.browse.setText(t["browse"])
+            for label, checkbox, text in zip(self.option_labels, self.options, t["options"]):
+                label.setText(text)
+                checkbox.setAccessibleName(text)
+            self.apply_status()
+
+        def apply_status(self):
+            self.status_label.setText(self.t[self.status])
+            self.install.setText(self.t[{"failed": "retry", "done": "finish"}.get(self.status, "install")])
+            self.cancel.setText(self.t["close" if self.status == "done" else "cancel"])
+
+        def toggle_language(self):
+            self.language = "en" if self.language == "ar" else "ar"
+            self.apply_language()
+
+        def choose_directory(self):
+            folder = QFileDialog.getExistingDirectory(self, self.t["directory"], self.directory.text())
+            if folder:
+                folder = Path(folder)
+                self.directory.setText(str(folder if folder.name.lower() == "hajeznet" else folder / "HajezNet"))
+
+        def start_install(self):
+            if self.worker is not None:
+                return
+            if self.installed_exe is not None:
+                if self.options[-1].isChecked():
+                    try:
+                        subprocess.Popen([str(self.installed_exe)], cwd=self.installed_exe.parent)
+                    except OSError as exc:
+                        QMessageBox.warning(self, self.windowTitle(), f'{self.t["launch_error"]}\n{exc}')
+                        return
+                self.close()
+                return
+
+            path = Path(self.directory.text().strip())
+            if not path.is_absolute():
+                QMessageBox.warning(self, self.windowTitle(), self.t["invalid_path"])
+                self.directory.setFocus()
+                return
+
+            self.progress.setValue(0)
+            self.status = "installing"
+            self.apply_status()
+            for control in (self.directory, self.browse, self.install, self.cancel, *self.options):
+                control.setEnabled(False)
+            self.worker = InstallWorker(path, tuple(option.isChecked() for option in self.options[:3]), self)
+            self.worker.progress.connect(self.progress.setValue)
+            self.worker.installed.connect(self.install_succeeded)
+            self.worker.failed.connect(self.install_failed)
+            self.worker.finished.connect(self.worker_finished)
+            self.worker.start()
+
+        def install_succeeded(self, exe):
+            self.installed_exe = exe
+            self.status = "done"
+            self.progress.setValue(100)
+            self.apply_status()
+
+        def install_failed(self, message):
+            self.status = "failed"
+            self.apply_status()
+            QMessageBox.critical(self, self.windowTitle(), f'{self.t["failed"]}\n{message}')
+
+        def worker_finished(self):
+            self.worker.deleteLater()
+            self.worker = None
+            if self.status == "failed":
+                for control in (self.directory, self.browse, *self.options):
+                    control.setEnabled(True)
+            else:
+                self.options[-1].setEnabled(True)
+            self.install.setEnabled(True)
+            self.cancel.setEnabled(True)
+
+        def closeEvent(self, event):
+            if self.worker is not None:
+                event.ignore()
+            else:
+                super().closeEvent(event)
+
+    app = QApplication(sys.argv)
+    app.setStyle(SetupStyle("Fusion"))
+    app.setFont(QFont("Segoe UI", 11))
+    palette = app.palette()
+    for role, color in (
+        (QPalette.ColorRole.Window, "#091a31"),
+        (QPalette.ColorRole.WindowText, "#f1f6ff"),
+        (QPalette.ColorRole.Base, "#0e2645"),
+        (QPalette.ColorRole.Text, "#f1f6ff"),
+        (QPalette.ColorRole.Button, "#12345b"),
+        (QPalette.ColorRole.ButtonText, "#f1f6ff"),
+        (QPalette.ColorRole.Highlight, "#0b81f1"),
+    ):
+        palette.setColor(role, QColor(color))
+    app.setPalette(palette)
+    style = resource_path("setup.qss")
+    app.setStyleSheet(style.read_text(encoding="utf-8"))
+    window = SetupWindow()
+    window.show()
+    if sys.platform == "win32":
+        import ctypes
+        dark = ctypes.c_int(1)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(
+            ctypes.c_void_p(int(window.winId())), 20, ctypes.byref(dark), ctypes.sizeof(dark)
+        )
+    app.exec()
 
 
 def main():

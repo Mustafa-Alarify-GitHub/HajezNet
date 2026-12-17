@@ -10,10 +10,10 @@ Updates website/assets/js/download-config.js with exact file sizes and URLs.
 
 import io
 import json
-import os
 import subprocess
 import sys
 import tarfile
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -86,55 +86,36 @@ def package_windows_zip():
     if not DIST_DIR.exists() or not (DIST_DIR / "HajezNet.exe").exists():
         raise FileNotFoundError(f"Compiled build not found at {DIST_DIR}. Run 'python build.py' first.")
     DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    if WIN_ZIP_PATH.exists() and WIN_ZIP_PATH.stat().st_size > 10_000_000:
-        print(f"[SKIP] Reusing existing {WIN_ZIP_NAME} ({_size_mb(WIN_ZIP_PATH)} MB)")
-        return
     print(f"[1/4] Packaging {WIN_ZIP_NAME} ...")
-    with zipfile.ZipFile(WIN_ZIP_PATH, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for file_path in sorted(DIST_DIR.rglob("*")):
-            if file_path.is_file():
-                rel = file_path.relative_to(DIST_DIR)
-                zf.write(file_path, (Path("HajezNet") / rel).as_posix())
+    with tempfile.NamedTemporaryFile(dir=DOWNLOADS_DIR, suffix=".tmp", delete=False) as temp:
+        temp_path = Path(temp.name)
+    try:
+        with zipfile.ZipFile(temp_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+            for file_path in sorted(DIST_DIR.rglob("*")):
+                if file_path.is_file():
+                    rel = file_path.relative_to(DIST_DIR)
+                    zf.write(file_path, (Path("HajezNet") / rel).as_posix())
+        temp_path.replace(WIN_ZIP_PATH)
+    finally:
+        temp_path.unlink(missing_ok=True)
     print(f"[OK] {WIN_ZIP_NAME} -> {_size_mb(WIN_ZIP_PATH)} MB")
 
 
 def build_windows_setup_exe():
     print(f"[2/4] Building Windows Setup Installer -> {WIN_SETUP_NAME} ...")
-    ico_file = ROOT / "assets" / "icon.ico"
-    png_file = ROOT / "assets" / "icon.png"
-    manifest_file = ROOT / "uac_manifest.xml"
-    setup_script = ROOT / "installer" / "windows_setup.py"
+    setup_spec = ROOT / "installer" / WIN_SETUP_NAME.replace(".exe", ".spec")
     work_dir = ROOT / "build" / "setup_work"
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    # Pre-scale a 48x48 PNG for Tk PhotoImage so the Setup stub doesn't bundle Pillow/NumPy
-    icon_48 = work_dir / "icon-48.png"
-    if png_file.exists():
-        from PIL import Image
-        Image.open(png_file).convert("RGBA").resize((48, 48), Image.Resampling.LANCZOS).save(icon_48, "PNG")
-
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "--onefile",
-        "--windowed",
         "--noconfirm",
-        "--clean",
-        "--name=HajezNet-Setup",
         f"--distpath={DOWNLOADS_DIR}",
         f"--workpath={work_dir}",
-        f"--specpath={work_dir}",
-        f"--add-data={WIN_ZIP_PATH}{os.pathsep}payload",
-        f"--add-data={ico_file}{os.pathsep}assets",
+        str(setup_spec),
+        "--",
+        str(WIN_ZIP_PATH),
     ]
-    if icon_48.exists():
-        cmd.append(f"--add-data={icon_48}{os.pathsep}assets")
-    if ico_file.exists():
-        cmd.append(f"--icon={ico_file}")
-    if manifest_file.exists():
-        cmd.append(f"--manifest={manifest_file}")
-    else:
-        cmd.append("--uac-admin")
-    cmd.append(str(setup_script))
 
     subprocess.run(cmd, check=True)
     print(f"[OK] {WIN_SETUP_NAME} -> {_size_mb(WIN_SETUP_PATH)} MB")

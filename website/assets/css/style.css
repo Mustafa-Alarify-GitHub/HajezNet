@@ -266,7 +266,7 @@ main {
 }
 .download-copy h2 { font-size: clamp(22px, 2.2vw, 32px); }
 .download-copy p { margin-block: 7px 18px; color: var(--muted); font-size: 13px; }
-.download-copy .btn-hajez { min-height: 41px; padding-inline: 23px; }
+.download-copy .btn-hajez { width: min(100%, 255px); min-height: 48px; padding-inline: 18px; }
 .download-options { margin-block: 8px 9px; color: #12448d; font-size: 12px; font-weight: 800; }
 .download-options summary { width: fit-content; cursor: pointer; }
 .download-options ul { margin: 5px 0 0; padding-inline-start: 20px; }

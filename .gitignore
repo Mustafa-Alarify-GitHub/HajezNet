@@ -12,6 +12,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!installer/HajezNet-Setup.spec
 uac_manifest.xml
 
 # Virtual Environments

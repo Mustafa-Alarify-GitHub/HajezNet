@@ -1,6 +1,8 @@
 {
   "app_name": "HajezNet",
   "app_tagline": "Real-Time Network Monitor & Firewall Guard",
+  "developed_by_firesoft": "Developed by the FireSoft team",
+  "visit_firesoft": "Visit the FireSoft website",
   "nav_monitor": "Live Monitor",
   "nav_updates": "Windows Update & Bloat",
   "nav_analytics": "Analytics & Quotas",

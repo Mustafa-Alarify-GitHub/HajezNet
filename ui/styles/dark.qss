@@ -405,6 +405,9 @@ QFrame#connectionBadge {
     min-height: 42px;
 }
 QFrame#connectionBadge QLabel { border: none; padding: 0; }
+QPushButton#developerSite { color: #80caff; background: transparent; border: 1px solid transparent; padding: 4px 8px; text-decoration: underline; }
+QPushButton#developerSite:hover { background: #183255; }
+QPushButton#developerSite:focus { border-color: #80caff; }
 QTableWidget#connectionTable { border: none; background: #151e31; }
 QFrame#detailsPanel QPushButton { padding: 6px 9px; }
 QFrame#detailsPanel QPushButton:disabled { background: #172135; color: #8b9bb1; border-color: #2b3b51; }

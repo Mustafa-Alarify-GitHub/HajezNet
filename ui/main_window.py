@@ -14,13 +14,13 @@ from html import escape
 import logging
 from typing import List, Dict, Any
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QListWidget,
     QListWidgetItem, QStackedWidget, QLabel, QPushButton, QFrame,
     QMessageBox, QApplication
 )
-from PySide6.QtGui import QIcon, QFont, QCloseEvent
+from PySide6.QtGui import QIcon, QFont, QCloseEvent, QDesktopServices
 
 from ui.i18n.translator import Translator
 from ui.widgets.floating_monitor import FloatingMonitorWidget
@@ -211,7 +211,17 @@ class MainWindow(QMainWindow):
         self.btn_theme.setStyleSheet("padding: 0; font-size: 21px;")
         self.btn_restore = QPushButton()
         rail_layout.addWidget(self.btn_restore)
-        rail_layout.addSpacing(86)
+        rail_layout.addSpacing(16)
+        self.lbl_developer = QLabel()
+        self.lbl_developer.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_developer.setWordWrap(True)
+        rail_layout.addWidget(self.lbl_developer)
+        self.btn_developer_site = QPushButton("firesoft.dev")
+        self.btn_developer_site.setObjectName("developerSite")
+        self.btn_developer_site.setFlat(True)
+        self.btn_developer_site.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_developer_site.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://firesoft.dev/")))
+        rail_layout.addWidget(self.btn_developer_site)
         content_layout.addWidget(rail)
 
         # Stacked Views
@@ -312,6 +322,9 @@ class MainWindow(QMainWindow):
                                     else Qt.LayoutDirection.LeftToRight)
         self.lbl_brand.setText(self.translator.tr("app_name"))
         self.lbl_tagline.setText(self.translator.tr("app_tagline"))
+        self.lbl_developer.setText(self.translator.tr("developed_by_firesoft"))
+        self.btn_developer_site.setToolTip(self.translator.tr("visit_firesoft"))
+        self.btn_developer_site.setAccessibleName(self.btn_developer_site.toolTip())
         self.lbl_admin_warning.setText(self.translator.tr("admin_required_banner"))
         self.btn_elevate.setText(self.translator.tr("btn_elevate"))
 
