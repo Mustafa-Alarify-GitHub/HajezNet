@@ -9,6 +9,7 @@ Displays:
 """
 
 import os
+import sys
 import subprocess
 import logging
 from typing import List, Dict, Any, Optional
@@ -107,7 +108,7 @@ class MonitorView(QWidget):
         summary = QHBoxLayout()
         summary.setSpacing(14)
         self.metrics = {}
-        for key, symbol in (("col_session", "▥"), ("session_ul", "↑"), ("session_dl", "↓"), ("active_apps", "▧")):
+        for key in ("col_session", "session_ul", "session_dl", "active_apps"):
             card = Waves({"session_dl": "#21bd82", "session_ul": "#258bef"}.get(key, "#836ade"))
             card.setMinimumHeight(94)
             card.setObjectName("metricCard")
@@ -268,10 +269,13 @@ class MonitorView(QWidget):
 
         # Connection endpoints sub-table
         self.conn_table = QTableWidget()
+        self.conn_table.setObjectName("connectionTable")
         self.conn_table.setColumnCount(4)
         self.conn_table.verticalHeader().setVisible(False)
+        self.conn_table.setShowGrid(False)
         self.conn_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.conn_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.conn_table.setMinimumHeight(104)
         self.conn_table.setMaximumHeight(150)
         self.details_toggle.toggled.connect(self.conn_table.setVisible)
         self.details_toggle.toggled.connect(lambda expanded: self.details_toggle.setText("⌄" if expanded else "›"))
@@ -281,24 +285,30 @@ class MonitorView(QWidget):
         details_layout.addWidget(self.conn_table)
         self.empty_connections = QLabel(self.conn_table.viewport())
         self.empty_connections.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_connections.setWordWrap(True)
         self.empty_connections.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        empty_layout = QVBoxLayout(self.conn_table.viewport())
+        empty_layout = QHBoxLayout(self.conn_table.viewport())
+        empty_layout.setContentsMargins(12, 4, 8, 4)
+        empty_message = QVBoxLayout()
+        empty_message.setSpacing(4)
+        empty_layout.addLayout(empty_message, 1)
         self.empty_icon = QLabel()
         self.empty_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.empty_icon.setPixmap(symbol_icon(0xe71b, "#8ba4c5", 24).pixmap(24,24))
-        empty_layout.addStretch()
-        empty_layout.addWidget(self.empty_icon)
-        empty_layout.addWidget(self.empty_connections)
-        empty_layout.addStretch()
+        self.empty_icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.empty_icon.setPixmap(symbol_icon(0xe71b, "#8ba4c5", 24).pixmap(24, 24))
+        empty_message.addStretch()
+        empty_message.addWidget(self.empty_icon)
+        empty_message.addWidget(self.empty_connections)
+        empty_message.addStretch()
         self.usage_summary = QLabel(self.conn_table.viewport())
         self.usage_summary.setObjectName("usageSummary")
-        self.usage_summary.setMinimumHeight(38)
+        self.usage_summary.setMinimumHeight(50)
         self.usage_summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.usage_summary.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        empty_layout.addWidget(self.usage_summary, 0, Qt.AlignmentFlag.AlignRight)
+        empty_layout.addWidget(self.usage_summary, 0, Qt.AlignmentFlag.AlignVCenter)
 
         splitter.addWidget(self.details_panel)
-        splitter.setSizes([380, 160])
+        splitter.setSizes([460, 185])
 
         main_layout.addWidget(splitter)
 
@@ -645,7 +655,12 @@ class MonitorView(QWidget):
             return
         exe = self._selected_item_data.get("exe_path")
         if exe and os.path.exists(exe):
-            subprocess.run(["explorer", f"/select,{os.path.normpath(exe)}"])
+            if sys.platform == "win32":
+                subprocess.run(["explorer", f"/select,{os.path.normpath(exe)}"])
+            elif sys.platform == "darwin":
+                subprocess.run(["open", "-R", exe])
+            else:
+                subprocess.run(["xdg-open", os.path.dirname(os.path.abspath(exe))])
 
     def _on_kill_process(self):
         if not self._selected_item_data:

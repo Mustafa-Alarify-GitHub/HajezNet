@@ -9,6 +9,7 @@ Ultra-optimized for wire-speed packet processing, zero UI freezes, and minimal C
 """
 
 import os
+import sys
 import time
 import atexit
 import socket
@@ -382,12 +383,16 @@ class TrafficEngine(QObject):
     def start(self):
         logger.info("Starting HajezNet Traffic Engine...")
 
-        # 1. Attempt WinDivert thread
-        try:
-            self._packet_thread = WinDivertPacketThread(self)
-            self._packet_thread.start()
-        except Exception as e:
-            logger.warning(f"WinDivert could not be started: {e}")
+        # 1. Start WinDivert packet thread on Windows; Linux/macOS use psutil telemetry gracefully
+        if sys.platform == "win32":
+            try:
+                self._packet_thread = WinDivertPacketThread(self)
+                self._packet_thread.start()
+            except Exception as e:
+                logger.warning(f"WinDivert could not be started: {e}")
+                self.windivert_active = False
+        else:
+            logger.info("Non-Windows platform (%s): running psutil cross-platform traffic monitor.", sys.platform)
             self.windivert_active = False
 
         # 2. Start Unified Aggregator QThread

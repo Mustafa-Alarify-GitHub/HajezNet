@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from typing import Iterator
 import sqlite3
 import os
+import sys
 import json
 import logging
 from datetime import datetime, date
@@ -18,7 +19,17 @@ from typing import Dict, List, Optional, Tuple, Any
 
 logger = logging.getLogger("HajezNet.Storage")
 
-DEFAULT_DB_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "HajezNet")
+
+def _default_db_dir() -> str:
+    if sys.platform == "win32":
+        return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "HajezNet")
+    if sys.platform == "darwin":
+        return os.path.join(os.path.expanduser("~"), "Library", "Application Support", "HajezNet")
+    xdg_data = os.environ.get("XDG_DATA_HOME", os.path.join(os.path.expanduser("~"), ".local", "share"))
+    return os.path.join(xdg_data, "HajezNet")
+
+
+DEFAULT_DB_DIR = _default_db_dir()
 DEFAULT_DB_PATH = os.path.join(DEFAULT_DB_DIR, "hajeznet.db")
 
 

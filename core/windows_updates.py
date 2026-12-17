@@ -9,80 +9,142 @@ Manages:
 
 import os
 import sys
-import winreg
+import shutil
 import logging
 import subprocess
 from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional, Tuple
 
+try:
+    import winreg
+except ImportError:
+    winreg = None
+
 logger = logging.getLogger("HajezNet.WindowsUpdates")
 
-MANAGED_SERVICES = {
-    "wuauserv": "Windows Update Service",
-    "UsoSvc": "Update Orchestrator Service",
-    "BITS": "Background Intelligent Transfer Service",
-    "DoSvc": "Delivery Optimization"
-}
+if sys.platform == "win32":
+    MANAGED_SERVICES = {
+        "wuauserv": "Windows Update Service",
+        "UsoSvc": "Update Orchestrator Service",
+        "BITS": "Background Intelligent Transfer Service",
+        "DoSvc": "Delivery Optimization"
+    }
+elif sys.platform == "darwin":
+    MANAGED_SERVICES = {
+        "softwareupdate": "macOS Software Update Schedule",
+        "auto_download": "macOS Background Auto-Download"
+    }
+else:
+    MANAGED_SERVICES = {
+        "apt-daily.timer": "APT Daily Update Timer",
+        "apt-daily-upgrade.timer": "APT Auto-Upgrade Timer",
+        "unattended-upgrades": "Unattended Upgrades Service",
+        "packagekit": "PackageKit Background Daemon"
+    }
 
 REGISTRY_DEFAULT_MEDIA_COST_PATH = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\DefaultMediaCost"
 
-COMMON_UPDATERS = [
-    {
-        "id": "google_update",
-        "name": "Google Update",
-        "description": "Auto-updates Chrome and Google products silently in background.",
-        "executables": ["GoogleUpdate.exe"],
-        "services": ["gupdate", "gupdatem"],
-        "known_paths": [
-            r"C:\Program Files (x86)\Google\Update\GoogleUpdate.exe",
-            r"C:\Program Files\Google\Update\GoogleUpdate.exe",
-            os.path.expandvars(r"%LOCALAPPDATA%\Google\Update\GoogleUpdate.exe")
-        ]
-    },
-    {
-        "id": "edge_update",
-        "name": "Microsoft Edge Update",
-        "description": "Background updater for Microsoft Edge browser.",
-        "executables": ["MicrosoftEdgeUpdate.exe"],
-        "services": ["edgeupdate", "edgeupdatem"],
-        "known_paths": [
-            r"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe",
-            r"C:\Program Files\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe"
-        ]
-    },
-    {
-        "id": "onedrive_update",
-        "name": "OneDrive Updater",
-        "description": "Silent standalone updater for Microsoft OneDrive.",
-        "executables": ["OneDriveStandaloneUpdater.exe"],
-        "services": [],
-        "known_paths": [
-            os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\OneDrive\OneDriveStandaloneUpdater.exe"),
-            r"C:\Program Files\Microsoft OneDrive\OneDriveStandaloneUpdater.exe",
-            r"C:\Program Files (x86)\Microsoft OneDrive\OneDriveStandaloneUpdater.exe"
-        ]
-    },
-    {
-        "id": "office_ctr",
-        "name": "Office Click-to-Run",
-        "description": "Microsoft 365 / Office background streaming and update service.",
-        "executables": ["OfficeClickToRun.exe"],
-        "services": ["ClickToRunSvc"],
-        "known_paths": [
-            r"C:\Program Files\Common Files\microsoft shared\ClickToRun\OfficeClickToRun.exe"
-        ]
-    },
-    {
-        "id": "adobe_arm",
-        "name": "Adobe Acrobat Update",
-        "description": "Adobe Acrobat / Reader automatic updater service.",
-        "executables": ["AdobeARM.exe"],
-        "services": ["AdobeARMservice"],
-        "known_paths": [
-            r"C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\AdobeARM.exe"
-        ]
-    }
-]
+if sys.platform == "win32":
+    COMMON_UPDATERS = [
+        {
+            "id": "google_update",
+            "name": "Google Update",
+            "description": "Auto-updates Chrome and Google products silently in background.",
+            "executables": ["GoogleUpdate.exe"],
+            "services": ["gupdate", "gupdatem"],
+            "known_paths": [
+                r"C:\Program Files (x86)\Google\Update\GoogleUpdate.exe",
+                r"C:\Program Files\Google\Update\GoogleUpdate.exe",
+                os.path.expandvars(r"%LOCALAPPDATA%\Google\Update\GoogleUpdate.exe")
+            ]
+        },
+        {
+            "id": "edge_update",
+            "name": "Microsoft Edge Update",
+            "description": "Background updater for Microsoft Edge browser.",
+            "executables": ["MicrosoftEdgeUpdate.exe"],
+            "services": ["edgeupdate", "edgeupdatem"],
+            "known_paths": [
+                r"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe",
+                r"C:\Program Files\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe"
+            ]
+        },
+        {
+            "id": "onedrive_update",
+            "name": "OneDrive Updater",
+            "description": "Silent standalone updater for Microsoft OneDrive.",
+            "executables": ["OneDriveStandaloneUpdater.exe"],
+            "services": [],
+            "known_paths": [
+                os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\OneDrive\OneDriveStandaloneUpdater.exe"),
+                r"C:\Program Files\Microsoft OneDrive\OneDriveStandaloneUpdater.exe",
+                r"C:\Program Files (x86)\Microsoft OneDrive\OneDriveStandaloneUpdater.exe"
+            ]
+        },
+        {
+            "id": "office_ctr",
+            "name": "Office Click-to-Run",
+            "description": "Microsoft 365 / Office background streaming and update service.",
+            "executables": ["OfficeClickToRun.exe"],
+            "services": ["ClickToRunSvc"],
+            "known_paths": [
+                r"C:\Program Files\Common Files\microsoft shared\ClickToRun\OfficeClickToRun.exe"
+            ]
+        },
+        {
+            "id": "adobe_arm",
+            "name": "Adobe Acrobat Update",
+            "description": "Adobe Acrobat / Reader automatic updater service.",
+            "executables": ["AdobeARM.exe"],
+            "services": ["AdobeARMservice"],
+            "known_paths": [
+                r"C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\AdobeARM.exe"
+            ]
+        }
+    ]
+elif sys.platform == "darwin":
+    COMMON_UPDATERS = [
+        {
+            "id": "google_keystone",
+            "name": "Google Software Update",
+            "description": "macOS background updater for Google Chrome and Drive.",
+            "executables": ["GoogleSoftwareUpdateAgent"],
+            "services": [],
+            "known_paths": [
+                "/Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/MacOS/GoogleSoftwareUpdateAgent",
+                os.path.expanduser("~/Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/MacOS/GoogleSoftwareUpdateAgent")
+            ]
+        },
+        {
+            "id": "ms_autoupdate",
+            "name": "Microsoft AutoUpdate",
+            "description": "Background updater for Microsoft Office & Edge on macOS.",
+            "executables": ["Microsoft AutoUpdate"],
+            "services": [],
+            "known_paths": [
+                "/Library/Application Support/Microsoft/MAU2.0/Microsoft AutoUpdate.app/Contents/MacOS/Microsoft AutoUpdate"
+            ]
+        }
+    ]
+else:
+    COMMON_UPDATERS = [
+        {
+            "id": "snapd_refresh",
+            "name": "Snapd Auto-Refresh",
+            "description": "Ubuntu/Linux Snap package background auto-refresh daemon.",
+            "executables": ["snapd"],
+            "services": ["snapd"],
+            "known_paths": ["/usr/lib/snapd/snapd"]
+        },
+        {
+            "id": "fwupd",
+            "name": "Firmware Update Daemon (fwupd)",
+            "description": "Linux background firmware metadata & update downloader.",
+            "executables": ["fwupd"],
+            "services": ["fwupd"],
+            "known_paths": ["/usr/libexec/fwupd/fwupd", "/usr/lib/fwupd/fwupd"]
+        }
+    ]
 
 
 class WindowsUpdateManager:
@@ -101,9 +163,11 @@ class WindowsUpdateManager:
 
     def get_service_status(self, service_name: str) -> Dict[str, Any]:
         """
-        Returns status dict for a Windows service:
-        {'exists': bool, 'status': 'RUNNING'|'STOPPED'|'PAUSED'|'UNKNOWN', 'start_type': 'AUTO'|'DEMAND'|'DISABLED'|'UNKNOWN'}
+        Returns status dict for an OS update service across Windows, Linux, and macOS:
+        {'exists': bool, 'status': 'RUNNING'|'STOPPED'|'PAUSED'|'UNKNOWN', 'start_type': 'AUTO'|'MANUAL'|'DISABLED'|'UNKNOWN'}
         """
+        if sys.platform != "win32":
+            return self._get_posix_service_status(service_name)
         try:
             import win32service
             import win32serviceutil
@@ -195,7 +259,42 @@ class WindowsUpdateManager:
             "status": "RUNNING" if enable else "STOPPED"
         })
 
+    def _get_posix_service_status(self, service_name: str) -> Dict[str, Any]:
+        if sys.platform == "darwin":
+            try:
+                if service_name == "softwareupdate":
+                    res = subprocess.run(["softwareupdate", "--schedule"], capture_output=True, text=True, timeout=3)
+                    is_on = "turned on" in (res.stdout or "").lower()
+                    return {"exists": True, "status": "RUNNING" if is_on else "STOPPED",
+                            "start_type": "AUTO" if is_on else "DISABLED", "delayed": False}
+                res = subprocess.run(
+                    ["defaults", "read", "/Library/Preferences/com.apple.SoftwareUpdate", "AutomaticDownload"],
+                    capture_output=True, text=True, timeout=3
+                )
+                is_on = (res.stdout or "").strip() == "1"
+                return {"exists": True, "status": "RUNNING" if is_on else "STOPPED",
+                        "start_type": "AUTO" if is_on else "DISABLED", "delayed": False}
+            except Exception:
+                return {"exists": False, "status": "UNKNOWN", "start_type": "UNKNOWN", "delayed": False}
+
+        # Linux systemd
+        if not shutil.which("systemctl"):
+            return {"exists": False, "status": "UNKNOWN", "start_type": "UNKNOWN", "delayed": False}
+        try:
+            active = subprocess.run(["systemctl", "is-active", service_name], capture_output=True, text=True, timeout=3)
+            enabled = subprocess.run(["systemctl", "is-enabled", service_name], capture_output=True, text=True, timeout=3)
+            en_out = (enabled.stdout or "").strip().lower()
+            if "not-found" in en_out or (active.returncode != 0 and "not-found" in (active.stderr or "").lower()):
+                return {"exists": False, "status": "NON_EXISTENT", "start_type": "UNKNOWN", "delayed": False}
+            status = "RUNNING" if (active.stdout or "").strip().lower() == "active" else "STOPPED"
+            start_type = "DISABLED" if en_out in ("disabled", "masked") else ("AUTO" if en_out == "enabled" else "MANUAL")
+            return {"exists": True, "status": status, "start_type": start_type, "delayed": False}
+        except Exception:
+            return {"exists": False, "status": "UNKNOWN", "start_type": "UNKNOWN", "delayed": False}
+
     def _apply_service(self, name, target):
+        if sys.platform != "win32":
+            return self._apply_posix_service(name, target)
         import win32serviceutil
         import win32service
         modes = {"AUTO": "auto", "MANUAL": "demand", "DISABLED": "disabled"}
@@ -232,13 +331,54 @@ class WindowsUpdateManager:
             result[s_name] = info
         return result
 
+    def _apply_posix_service(self, name: str, target: Dict[str, Any]) -> bool:
+        enable = target.get("status") == "RUNNING"
+        try:
+            if sys.platform == "darwin":
+                if name == "softwareupdate":
+                    subprocess.run(["softwareupdate", "--schedule", "on" if enable else "off"], check=True, capture_output=True, timeout=10)
+                    return True
+                subprocess.run(
+                    ["defaults", "write", "/Library/Preferences/com.apple.SoftwareUpdate",
+                     "AutomaticDownload", "-bool", "TRUE" if enable else "FALSE"],
+                    check=True, capture_output=True, timeout=10
+                )
+                return True
+            if shutil.which("systemctl"):
+                if enable:
+                    subprocess.run(["systemctl", "unmask", name], capture_output=True, timeout=10)
+                    subprocess.run(["systemctl", "enable", "--now", name], check=True, capture_output=True, timeout=10)
+                else:
+                    subprocess.run(["systemctl", "disable", "--now", name], check=True, capture_output=True, timeout=10)
+                return True
+        except Exception:
+            logger.exception("POSIX service operation failed for %s", name)
+        return False
+
     def get_metered_status(self) -> Dict[str, bool]:
         """
-        Reads HKLM DefaultMediaCost.
-        Returns {'WiFi': bool, 'Ethernet': bool, 'Default': bool}
-        Value 2 = Metered (True), 1 = Unmetered (False)
+        Reads metered network status across Windows (DefaultMediaCost), Linux (nmcli), and macOS.
         """
         result = {"WiFi": False, "Ethernet": False, "Default": False}
+        if sys.platform != "win32":
+            if sys.platform.startswith("linux") and shutil.which("nmcli"):
+                try:
+                    res = subprocess.run(
+                        ["nmcli", "-t", "-f", "TYPE,METERED", "connection", "show", "--active"],
+                        capture_output=True, text=True, timeout=3
+                    )
+                    for line in res.stdout.splitlines():
+                        parts = line.split(":")
+                        if len(parts) >= 2:
+                            ctype, mval = parts[0].lower(), parts[1].lower()
+                            is_m = mval in ("yes", "guess-yes")
+                            if "wireless" in ctype or "wifi" in ctype:
+                                result["WiFi"] = is_m
+                            elif "ethernet" in ctype:
+                                result["Ethernet"] = is_m
+                except Exception:
+                    pass
+            return result
         try:
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, REGISTRY_DEFAULT_MEDIA_COST_PATH, 0, winreg.KEY_READ) as key:
                 for k in ["WiFi", "Ethernet", "Default"]:
@@ -252,6 +392,25 @@ class WindowsUpdateManager:
         return result
 
     def _write_cost(self, media, value, remember=False):
+        if sys.platform != "win32":
+            if sys.platform.startswith("linux") and shutil.which("nmcli"):
+                try:
+                    res = subprocess.run(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active"],
+                                         capture_output=True, text=True, timeout=3)
+                    target_type = "wireless" if media == "WiFi" else "ethernet"
+                    val_str = "yes" if value == 2 else ("no" if value == 1 else "unknown")
+                    for line in res.stdout.splitlines():
+                        if ":" in line:
+                            cname, ctype = line.split(":", 1)
+                            if target_type in ctype.lower():
+                                if remember:
+                                    self.storage.remember_original("cost/" + media, {"value": None})
+                                subprocess.run(["nmcli", "connection", "modify", cname, "connection.metered", val_str],
+                                               check=True, capture_output=True, timeout=5)
+                                return True
+                except Exception:
+                    logger.exception("Could not change Linux metered setting for %s", media)
+            return False
         try:
             access = winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE | winreg.KEY_WOW64_64KEY
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, REGISTRY_DEFAULT_MEDIA_COST_PATH, 0, access) as key:

@@ -1,0 +1,62 @@
+name: Build Cross-Platform Releases
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: ubuntu-latest
+            name: linux
+          - os: macos-latest
+            name: macos
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build native executable
+        run: python build.py
+
+      - name: Build Windows Setup Installer
+        if: matrix.name == 'windows'
+        run: python package_release.py
+
+      - name: Package Linux standalone binary
+        if: matrix.name == 'linux'
+        run: tar -czf HajezNet-Linux-x64-standalone.tar.gz -C dist HajezNet
+
+      - name: Package macOS standalone binary
+        if: matrix.name == 'macos'
+        run: tar -czf HajezNet-macOS-standalone.tar.gz -C dist HajezNet
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hajeznet-${{ matrix.name }}
+          path: |
+            website/downloads/HajezNet-Setup.exe
+            website/downloads/HajezNet-v*.zip
+            HajezNet-Linux-x64-standalone.tar.gz
+            HajezNet-macOS-standalone.tar.gz
+          if-no-files-found: ignore

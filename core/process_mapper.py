@@ -9,6 +9,7 @@ Provides:
 """
 
 import os
+import sys
 import socket
 import logging
 from collections import defaultdict
@@ -54,16 +55,36 @@ class ProcessMapper:
             return self._service_cache
 
         svc_map = defaultdict(list)
-        try:
-            for s in psutil.win_service_iter():
-                try:
-                    p = s.pid()
-                    if p:
-                        svc_map[p].append(s.name())
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    pass
-        except Exception as e:
-            logger.debug(f"Error enumerating Windows services: {e}")
+        if sys.platform == "win32":
+            try:
+                for s in psutil.win_service_iter():
+                    try:
+                        p = s.pid()
+                        if p:
+                            svc_map[p].append(s.name())
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        pass
+            except Exception as e:
+                logger.debug(f"Error enumerating Windows services: {e}")
+        elif sys.platform.startswith("linux"):
+            # Map active systemd service units from /proc/<pid>/cgroup
+            try:
+                for proc in psutil.process_iter(["pid"]):
+                    pid = proc.info["pid"]
+                    cg_path = f"/proc/{pid}/cgroup"
+                    if os.path.isfile(cg_path):
+                        try:
+                            with open(cg_path, "r", encoding="utf-8", errors="ignore") as f:
+                                for line in f:
+                                    if ".service" in line:
+                                        unit = line.strip().split("/")[-1]
+                                        if unit.endswith(".service"):
+                                            svc_map[pid].append(unit[:-8])
+                                            break
+                        except OSError:
+                            pass
+            except Exception as e:
+                logger.debug(f"Error enumerating Linux systemd units: {e}")
         self._service_cache = dict(svc_map)
         self._last_service_refresh = now
         return self._service_cache
@@ -125,11 +146,11 @@ class ProcessMapper:
                     exe_path = p.exe()
                     self._exe_cache[pid] = (name, exe_path)
                 except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    if pid == 4:
+                    if sys.platform == "win32" and pid == 4:
                         name = "System"
                         exe_path = r"C:\Windows\System32\ntoskrnl.exe"
                     elif pid == 0:
-                        name = "System Idle Process"
+                        name = "Kernel / Idle" if sys.platform != "win32" else "System Idle Process"
                         exe_path = ""
                     else:
                         name = f"Process [{pid}]"

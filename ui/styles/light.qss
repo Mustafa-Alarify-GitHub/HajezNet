@@ -251,3 +251,13 @@ QTableWidget#processTable::item { padding: 3px 7px; border: none; }
 QPushButton#displayControl { padding: 3px; font-size: 18px; }
 QPushButton#displayControl:checked { background: #cee3ff; border-color: #4582c6; }
 QLabel#usageSummary { border: 1px solid #cbd9e7; border-radius: 8px; padding: 4px 12px; color: #225c91; }
+QFrame#connectionBadge {
+    background: #ffffff;
+    border: 1px solid #cad7e9;
+    border-radius: 10px;
+    min-height: 42px;
+}
+QFrame#connectionBadge QLabel { border: none; padding: 0; }
+QTableWidget#connectionTable { border: none; }
+QFrame#detailsPanel QPushButton { padding: 6px 9px; }
+QFrame#detailsPanel QPushButton#displayControl { background: transparent; border: none; padding: 0; }

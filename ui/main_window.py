@@ -10,6 +10,7 @@ Coordinates:
 
 import os
 import sys
+from html import escape
 import logging
 from typing import List, Dict, Any
 
@@ -131,9 +132,17 @@ class MainWindow(QMainWindow):
         self.lbl_tagline.setWordWrap(True)
 
         # SSID Connection Badge
-        self.lbl_ssid = QLabel("Connected")
-        self.lbl_ssid.setProperty("class", "badge-blue")
-        header_layout.addWidget(self.lbl_ssid)
+        connection = QFrame()
+        connection.setObjectName("connectionBadge")
+        connection_layout = QHBoxLayout(connection)
+        connection_layout.setContentsMargins(12, 0, 12, 0)
+        connection_icon = QLabel()
+        connection_icon.setPixmap(symbol_icon(0xe839, "#328bed", 19).pixmap(19, 19))
+        self.lbl_ssid = QLabel()
+        self.lbl_ssid.setTextFormat(Qt.TextFormat.RichText)
+        connection_layout.addWidget(connection_icon)
+        connection_layout.addWidget(self.lbl_ssid)
+        header_layout.addWidget(connection)
 
         header_layout.addStretch()
 
@@ -364,8 +373,16 @@ class MainWindow(QMainWindow):
         ssid = conn["ssid"]
         med = conn["medium"]
 
-        self.lbl_ssid.setText(self.translator.tr("status_disconnected") if med == "Disconnected"
-                              else f"{self.translator.tr('status_connected')} · {ssid} ({med})")
+        if med == "Disconnected":
+            self.lbl_ssid.setText(self.translator.tr("status_disconnected"))
+            self.lbl_ssid.setToolTip("")
+        else:
+            from PySide6.QtGui import QFontMetrics
+            name = escape(QFontMetrics(self.lbl_ssid.font()).elidedText(ssid, Qt.TextElideMode.ElideRight, 140))
+            status = escape(self.translator.tr("status_connected"))
+            self.lbl_ssid.setText(f'<span dir="ltr">{name}</span>'
+                                  f' &nbsp;<span style="color:#2aad69">{status} · ●</span>')
+            self.lbl_ssid.setToolTip(f"{ssid} ({med}) · {conn.get('ip_address', '')}")
 
         # Auto-engage Whitelist Mode if connecting to configured Hotspot
         skipped = self.storage.get_setting("saver_skipped", None)

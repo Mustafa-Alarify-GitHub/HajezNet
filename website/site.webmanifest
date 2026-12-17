@@ -1,0 +1,16 @@
+{
+  "name": "حاجز نت | HajezNet",
+  "short_name": "HajezNet",
+  "description": "مراقب الشبكة الفوري وجدار الحماية الذكي لويندوز — من تطوير FireSoft",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1525",
+  "theme_color": "#147DF5",
+  "icons": [
+    {
+      "src": "assets/images/hajeznet-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

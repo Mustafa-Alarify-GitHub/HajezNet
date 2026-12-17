@@ -4,6 +4,8 @@ Detects current connection (SSID or Ethernet), manages Hotspot profiles,
 and triggers automatic Whitelist Mode / bandwidth caps.
 """
 
+import sys
+import shutil
 import subprocess
 import logging
 import psutil
@@ -67,23 +69,51 @@ class NetworkProfileManager:
         }
 
     def _get_wifi_ssid(self) -> Optional[str]:
-        """Runs netsh wlan show interfaces to retrieve the connected SSID."""
+        """Retrieves the connected Wi-Fi SSID across Windows, Linux, and macOS."""
+        flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
         try:
-            res = subprocess.run(
-                ["netsh", "wlan", "show", "interfaces"],
-                capture_output=True,
-                text=True,
-                timeout=2,
-                creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
-            )
-            for line in res.stdout.splitlines():
-                line = line.strip()
-                if line.startswith("SSID") and not line.startswith("SSID name") and not line.startswith("BSSID"):
-                    parts = line.split(":", 1)
-                    if len(parts) == 2:
-                        ssid = parts[1].strip()
+            if sys.platform == "win32":
+                res = subprocess.run(
+                    ["netsh", "wlan", "show", "interfaces"],
+                    capture_output=True, text=True, timeout=2, creationflags=flags
+                )
+                for line in res.stdout.splitlines():
+                    line = line.strip()
+                    if line.startswith("SSID") and not line.startswith("SSID name") and not line.startswith("BSSID"):
+                        parts = line.split(":", 1)
+                        if len(parts) == 2 and parts[1].strip():
+                            return parts[1].strip()
+                return None
+
+            if sys.platform == "darwin":
+                for iface in ("en0", "en1"):
+                    res = subprocess.run(
+                        ["networksetup", "-getairportnetwork", iface],
+                        capture_output=True, text=True, timeout=2
+                    )
+                    out = (res.stdout or "").strip()
+                    if "Current Wi-Fi Network:" in out:
+                        ssid = out.split("Current Wi-Fi Network:", 1)[1].strip()
                         if ssid:
                             return ssid
+                return None
+
+            # Linux: prefer nmcli, fall back to iwgetid
+            if shutil.which("nmcli"):
+                res = subprocess.run(
+                    ["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"],
+                    capture_output=True, text=True, timeout=2
+                )
+                for line in res.stdout.splitlines():
+                    if line.startswith("yes:"):
+                        ssid = line.split(":", 1)[1].strip()
+                        if ssid:
+                            return ssid
+            if shutil.which("iwgetid"):
+                res = subprocess.run(["iwgetid", "-r"], capture_output=True, text=True, timeout=2)
+                ssid = (res.stdout or "").strip()
+                if ssid:
+                    return ssid
         except Exception as e:
             logger.debug(f"Failed to query Wi-Fi SSID: {e}")
         return None

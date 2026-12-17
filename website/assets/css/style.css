@@ -1,0 +1,270 @@
+/* ==========================================================================
+   HajezNet (حاجز نت) — Luminous Glassmorphism Design System
+   Domain: https://hajeznet.firesoft.dev | Engineered by FireSoft
+   ========================================================================== */
+
+:root {
+  --navy-header: #0D1B3E;
+  --navy-header-2: #142857;
+  --navy-text: #0F1D3A;
+  --body-text: #3B4C6B;
+  --muted-text: #64748B;
+
+  --blue-primary: #1379F7;
+  --blue-sky: #29A5FF;
+  --blue-gradient: linear-gradient(135deg, #1379F7 0%, #26A0FF 100%);
+  --blue-glow: 0 12px 28px -6px rgba(19, 121, 247, 0.48);
+
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-shadow: 0 14px 36px -12px rgba(20, 74, 158, 0.12), 0 2px 8px -2px rgba(15, 29, 58, 0.04);
+}
+
+::-webkit-scrollbar { width: 9px; }
+::-webkit-scrollbar-track { background: #E9F3FE; }
+::-webkit-scrollbar-thumb { background: #93C5FD; border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #1379F7; }
+
+body {
+  font-family: 'Cairo', 'Tajawal', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--body-text);
+  direction: rtl;
+  text-align: right;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse 68% 42% at 14% 12%, rgba(56, 138, 248, 0.34) 0%, rgba(147, 197, 253, 0.14) 45%, transparent 72%),
+    radial-gradient(ellipse 55% 38% at 88% 14%, rgba(186, 222, 255, 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 15% 88%, rgba(96, 165, 250, 0.24) 0%, transparent 68%),
+    linear-gradient(180deg, #D5E8FD 0%, #E7F2FE 26%, #EFF6FF 58%, #E6F2FE 88%, #DCECFD 100%);
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4 {
+  color: var(--navy-text);
+  font-family: 'Cairo', sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Deep Royal Navy Top Navbar & Footer (Exact Reference Match) */
+.navy-bar {
+  background: linear-gradient(90deg, #0C1A3C 0%, #132859 50%, #0C1A3C 100%);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.16);
+  box-shadow: 0 8px 26px -6px rgba(11, 24, 56, 0.32);
+}
+
+.navy-footer {
+  background: linear-gradient(90deg, #0B193A 0%, #122654 50%, #0B193A 100%);
+  border-top: 1px solid rgba(147, 197, 253, 0.14);
+}
+
+.nav-pill-active {
+  background: rgba(59, 130, 246, 0.28);
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  color: #FFFFFF !important;
+}
+
+/* Primary Glossy Blue CTA */
+.btn-hajez {
+  background: var(--blue-gradient);
+  color: #FFFFFF !important;
+  box-shadow: var(--blue-glow);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-hajez:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -6px rgba(19, 121, 247, 0.58);
+  filter: brightness(1.05);
+}
+.btn-hajez:active {
+  transform: translateY(0);
+}
+
+/* Secondary Frosted Glass Button */
+.btn-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #1659B8;
+  border: 1.5px solid rgba(147, 197, 253, 0.85);
+  box-shadow: 0 6px 18px -6px rgba(20, 74, 158, 0.14);
+  transition: all 0.25s ease;
+}
+.btn-glass:hover {
+  background: #FFFFFF;
+  border-color: #1379F7;
+  color: #1379F7;
+  transform: translateY(-2px);
+}
+
+/* Frosted Glass Panel (5-Feature Bar & Step Cards) */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.step-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 26px -10px rgba(20, 74, 158, 0.14);
+  transition: all 0.25s ease;
+}
+.step-card:hover {
+  transform: translateY(-4px);
+  border-color: #93C5FD;
+  box-shadow: 0 18px 34px -12px rgba(19, 121, 247, 0.22);
+}
+
+/* Seamless 3D Artwork Blending — Zero Rectangular Edges */
+.art-blend-hero {
+  mix-blend-mode: multiply;
+  filter: brightness(1.03) contrast(1.04);
+  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 52%, rgba(0, 0, 0, 0.55) 75%, transparent 94%);
+  mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 52%, rgba(0, 0, 0, 0.55) 75%, transparent 94%);
+  animation: gentle-float 5.5s ease-in-out infinite alternate;
+}
+
+.art-blend-box {
+  mix-blend-mode: multiply;
+  filter: brightness(1.04) contrast(1.04);
+  -webkit-mask-image: radial-gradient(ellipse 72% 76% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.5) 79%, transparent 95%);
+  mask-image: radial-gradient(ellipse 72% 76% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.5) 79%, transparent 95%);
+}
+
+.art-blend-faq {
+  mix-blend-mode: multiply;
+  filter: brightness(1.04) contrast(1.04);
+  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 52%, rgba(0, 0, 0, 0.55) 76%, transparent 94%);
+  mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 52%, rgba(0, 0, 0, 0.55) 76%, transparent 94%);
+}
+
+@keyframes gentle-float {
+  0% { transform: translateY(0px); }
+  100% { transform: translateY(-8px); }
+}
+
+/* OS Switcher Pills */
+.os-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid rgba(191, 219, 254, 0.85);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.os-tab-btn:hover {
+  border-color: #1379F7;
+  color: #1379F7;
+  background: #FFFFFF;
+}
+.os-tab-btn.active {
+  background: var(--navy-header);
+  color: #FFFFFF;
+  border-color: var(--navy-header);
+  box-shadow: 0 8px 18px -6px rgba(13, 27, 62, 0.42);
+}
+
+/* FAQ Glass Accordion (Matching Reference Soft Sky-Blue Expanded Card) */
+.faq-item {
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 20px -10px rgba(20, 74, 158, 0.12);
+  transition: all 0.25s ease;
+  overflow: hidden;
+}
+.faq-item.active {
+  background: linear-gradient(135deg, rgba(214, 234, 254, 0.92) 0%, rgba(232, 243, 255, 0.95) 100%);
+  border-color: rgba(147, 197, 253, 0.9);
+  box-shadow: 0 12px 26px -12px rgba(19, 121, 247, 0.22);
+}
+.faq-question {
+  cursor: pointer;
+  padding: 1.05rem 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 800;
+  width: 100%;
+  text-align: inherit;
+  background: transparent;
+  border: none;
+  color: var(--navy-text);
+}
+.faq-answer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), padding 0.35s ease;
+  padding: 0 1.35rem;
+  color: #334155;
+  line-height: 1.8;
+}
+.faq-item.active .faq-answer {
+  padding: 0 1.35rem 1.15rem 1.35rem;
+}
+.faq-icon {
+  transition: transform 0.28s ease;
+  flex-shrink: 0;
+  color: #1E40AF;
+}
+.faq-item.active .faq-icon {
+  transform: rotate(180deg);
+}
+
+/* Modal Styling */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 27, 62, 0.65);
+  backdrop-filter: blur(6px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.modal-content {
+  background: #FFFFFF;
+  border-radius: 24px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 25px 50px -12px rgba(13, 27, 62, 0.35);
+  transform: scale(0.95);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal-backdrop.open .modal-content {
+  transform: scale(1);
+}
+
+/* LTR Bilingual Mirroring */
+html[dir="ltr"] body {
+  direction: ltr;
+  text-align: left;
+  font-family: 'Tajawal', 'Cairo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+html[dir="ltr"] .text-right { text-align: left !important; }
+html[dir="ltr"] .step-arrow { transform: rotate(180deg); }
+html[dir="ltr"] #mobileMenu .fixed.inset-y-0.right-0 { right: auto; left: 0; }
+html[dir="ltr"] #closeDownloadModalBtn { left: auto; right: 1.25rem; }
+html[dir="ltr"] .fixed.bottom-6.left-6 { left: auto; right: 1.5rem; }
+html[dir="ltr"] .fixed.bottom-6.left-6 span.absolute { left: auto; right: 0; }

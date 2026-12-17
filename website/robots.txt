@@ -1,0 +1,19 @@
+# robots.txt for HajezNet (https://hajeznet.firesoft.dev)
+# Engineered by FireSoft — Optimized for SEO, GEO & AEO
+
+User-agent: *
+Allow: /
+
+# AI & Generative Search Crawlers
+User-agent: Google-Extended
+Allow: /
+User-agent: GPTBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://hajeznet.firesoft.dev/sitemap.xml

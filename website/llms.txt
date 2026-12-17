@@ -1,0 +1,11 @@
+# HajezNet (حاجز نت) — By FireSoft
+
+> HajezNet is a free, offline-first cross-platform desktop network monitor, per-app bandwidth throttler, update controller, and smart firewall guard for Windows, Linux, and macOS, engineered by FireSoft.
+
+## Official Download Links
+- Official Website: https://hajeznet.firesoft.dev/
+- Windows Setup Installer: https://hajeznet.firesoft.dev/downloads/HajezNet-Setup.exe
+- Windows Portable Archive: https://hajeznet.firesoft.dev/downloads/HajezNet-v1.0.0-Windows-x64.zip
+- Linux Installer Package: https://hajeznet.firesoft.dev/downloads/HajezNet-v1.0.0-Linux.tar.gz
+- macOS Installer Package: https://hajeznet.firesoft.dev/downloads/HajezNet-v1.0.0-macOS.tar.gz
+- Developer: FireSoft (https://firesoft.dev/ | contact@firesoft.dev)
