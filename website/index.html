@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="scroll-smooth">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-  <!-- Primary SEO Meta Tags -->
   <title>حاجز نت (HajezNet) | تحكّم كامل بسرعة الإنترنت لويندوز ولينكس وماك — FireSoft</title>
   <meta name="description" content="حمّل حاجز نت (HajezNet) مجاناً لويندوز (HajezNet-Setup.exe) ولينكس وماك: مراقبة سرعة الإنترنت لكل تطبيق لحظياً، تحديد السرعة والحظر، وإيقاف تحديثات النظام والبرامج الصامتة بأمان تام. من تطوير FireSoft.">
   <meta name="keywords" content="حاجز نت, HajezNet, تحميل حاجز نت, HajezNet-Setup.exe, برنامج مراقبة الانترنت لويندوز, إيقاف تحديثات ويندوز, تحديد سرعة النت للبرامج, توفير باقة الانترنت, FireSoft, hajeznet.firesoft.dev">
@@ -18,13 +17,11 @@
   <meta name="publisher" content="FireSoft">
   <meta name="theme-color" content="#0D1B3E">
 
-  <!-- GEO Targeting -->
   <meta name="geo.region" content="YE">
   <meta name="geo.placename" content="Sanaa, Yemen">
   <meta name="geo.position" content="15.369445;44.191006">
   <meta name="ICBM" content="15.369445, 44.191006">
 
-  <!-- Open Graph & Twitter -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="حاجز نت | HajezNet — FireSoft">
   <meta property="og:title" content="حاجز نت (HajezNet) | تحكّم كامل بسرعة الإنترنت لويندوز ولينكس وماك">
@@ -38,24 +35,17 @@
   <meta name="twitter:description" content="تحكّم كامل بسرعة الإنترنت وإيقاف التحديثات الصامتة — من تطوير FireSoft.">
   <meta name="twitter:image" content="https://hajeznet.firesoft.dev/assets/images/hero-3d.jpg">
 
-  <!-- Favicons & Manifest -->
   <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico">
   <link rel="icon" type="image/png" href="assets/images/hajeznet-icon.png">
   <link rel="apple-touch-icon" href="assets/images/hajeznet-icon.png">
   <link rel="manifest" href="site.webmanifest">
 
-  <!-- Google Fonts: Cairo & Tajawal -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/style.css?v=3.0">
 
-  <!-- Custom Glassmorphism Design System -->
-  <link rel="stylesheet" href="assets/css/style.css?v=2.1">
-
-  <!-- Schema.org Structured Data -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -100,55 +90,45 @@
   }
   </script>
 </head>
-<body class="font-cairo antialiased selection:bg-blue-600 selection:text-white">
+<body>
 
-  <!-- ======================================================================
-       DEEP ROYAL NAVY HEADER (Matches Uploaded Reference Design)
-       ====================================================================== -->
-  <header class="sticky top-0 z-50 navy-bar">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-[70px]">
+  <header class="navy-bar">
+    <div class="page-width">
+      <div class="header-row">
 
-        <!-- Brand Logo -->
-        <a href="#home" class="flex items-center gap-2.5 group">
-          <img src="assets/images/hajeznet-icon.png" alt="حاجز نت" class="h-9 w-9 object-contain drop-shadow-[0_0_12px_rgba(41,165,255,0.55)] group-hover:scale-105 transition-transform">
-          <div class="leading-tight">
-            <span class="block text-white font-black text-base sm:text-lg">حاجز نت</span>
-            <span class="block text-sky-300 text-[11px] font-bold tracking-wide -mt-0.5">HajezNet</span>
+        <a href="#home" class="brand">
+          <img src="assets/images/hajeznet-icon.png" alt="حاجز نت">
+          <div>
+            <span>حاجز نت</span>
+            <span>HajezNet</span>
           </div>
         </a>
 
-        <!-- Center Navigation -->
-        <nav class="hidden md:flex items-center gap-2 lg:gap-4 text-sm font-bold text-slate-200">
-          <a href="#home" data-i18n="nav.home" class="nav-pill-active px-4 py-1.5 rounded-full transition-colors">الرئيسية</a>
-          <a href="#features" data-i18n="nav.features" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-colors">الميزات</a>
-          <a href="#faq" data-i18n="nav.faq" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-colors">الأسئلة الشائعة</a>
-          <a href="https://wa.me/967774214447?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20FireSoft%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%AD%D9%88%D9%84%20%D8%AD%D8%A7%D8%AC%D8%B2%20%D9%86%D8%AA" target="_blank" rel="noopener noreferrer" data-i18n="nav.support" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-colors">الدعم</a>
+        <nav class="header-nav">
+          <a href="#home" data-i18n="nav.home" class="nav-pill-active" aria-current="page">الرئيسية</a>
+          <a href="#features" data-i18n="nav.features">الميزات</a>
+          <a href="#faq" data-i18n="nav.faq">الأسئلة الشائعة</a>
+          <a href="https://wa.me/967774214447?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20FireSoft%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%AD%D9%88%D9%84%20%D8%AD%D8%A7%D8%AC%D8%B2%20%D9%86%D8%AA" target="_blank" rel="noopener noreferrer" data-i18n="nav.support">الدعم</a>
         </nav>
 
-        <!-- Left Action Pills (Language + FireSoft + Download) -->
-        <div class="flex items-center gap-2 sm:gap-2.5">
-          <!-- Language Toggle Pill (Exact Reference AR Pill) -->
-          <button type="button" onclick="toggleHajezLang()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-extrabold transition-all" aria-label="Switch Language">
-            <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+        <div class="header-actions">
+          <button type="button" onclick="toggleHajezLang()" class="button header-language" data-i18n-aria="nav.switchLanguage" aria-label="Switch to English">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
             <span data-i18n="nav.langLabel">EN</span>
           </button>
 
-          <!-- FireSoft Link Pill -->
-          <a href="https://firesoft.dev/portfolio.html" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 text-xs font-bold transition-all">
-            <img src="assets/images/firesoft-logo.png" alt="FireSoft" class="w-4 h-4 object-contain">
+          <a href="https://firesoft.dev" target="_blank" rel="noopener noreferrer" class="button header-publisher">
+            <img src="assets/images/firesoft-logo.png" alt="" width="17" height="17">
             <span data-i18n="nav.firesoft">FireSoft</span>
           </a>
 
-          <!-- Glossy Blue Download Pill -->
-          <a href="#download" class="px-4 py-2 rounded-xl btn-hajez text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <a href="#download" class="button btn-hajez header-download">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
             <span data-i18n="nav.downloadNow">تحميل الآن</span>
           </a>
 
-          <!-- Mobile Menu Button -->
-          <button id="mobileMenuBtn" aria-label="فتح القائمة" class="md:hidden p-2 rounded-xl text-white hover:bg-white/10 border border-white/15">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <button id="mobileMenuBtn" type="button" aria-controls="mobileMenu" aria-expanded="false" data-i18n-aria="nav.openMenu" aria-label="فتح القائمة" class="button menu-button">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
         </div>
 
@@ -156,330 +136,278 @@
     </div>
   </header>
 
-  <!-- Mobile Drawer -->
-  <div id="mobileMenu" class="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm hidden">
-    <div class="fixed inset-y-0 right-0 max-w-xs w-full bg-[#0D1B3E] text-white shadow-2xl p-6 flex flex-col justify-between">
+  <div id="mobileMenu" class="mobile-menu hidden">
+    <div class="mobile-drawer">
       <div>
-        <div class="flex items-center justify-between pb-5 border-b border-white/10">
-          <div class="flex items-center gap-2.5">
-            <img src="assets/images/hajeznet-icon.png" alt="HajezNet" class="h-8 w-8">
-            <span class="font-black text-base">حاجز نت</span>
+        <div class="drawer-header">
+          <div class="brand">
+            <img src="assets/images/hajeznet-icon.png" alt="" width="44" height="44">
+            <span>حاجز نت</span>
           </div>
-          <button id="closeMobileMenuBtn" class="p-2 text-slate-300 hover:text-white rounded-lg" aria-label="إغلاق">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          <button id="closeMobileMenuBtn" type="button" class="button" data-i18n-aria="modal.closeBtn" aria-label="إغلاق">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
-        <nav class="flex flex-col gap-3 mt-6 font-bold text-sm text-slate-200">
-          <a href="#home" data-i18n="nav.home" class="mobile-nav-link py-2 border-b border-white/10 hover:text-sky-300">الرئيسية</a>
-          <a href="#features" data-i18n="nav.features" class="mobile-nav-link py-2 border-b border-white/10 hover:text-sky-300">الميزات</a>
-          <a href="#download" data-i18n="nav.downloadNow" class="mobile-nav-link py-2 border-b border-white/10 hover:text-sky-300">تحميل الآن</a>
-          <a href="#faq" data-i18n="nav.faq" class="mobile-nav-link py-2 border-b border-white/10 hover:text-sky-300">الأسئلة الشائعة</a>
-          <a href="https://firesoft.dev/portfolio.html" target="_blank" rel="noopener noreferrer" data-i18n="footer.firesoft" class="mobile-nav-link py-2 hover:text-orange-400">مشاريع FireSoft</a>
+        <nav class="drawer-nav">
+          <a href="#home" data-i18n="nav.home" class="mobile-nav-link">الرئيسية</a>
+          <a href="#features" data-i18n="nav.features" class="mobile-nav-link">الميزات</a>
+          <a href="#download" data-i18n="nav.downloadNow" class="mobile-nav-link">تحميل الآن</a>
+          <a href="#faq" data-i18n="nav.faq" class="mobile-nav-link">الأسئلة الشائعة</a>
+          <a href="https://wa.me/967774214447" target="_blank" rel="noopener noreferrer" data-i18n="nav.support" class="mobile-nav-link">الدعم</a>
+          <a href="https://firesoft.dev" target="_blank" rel="noopener noreferrer" data-i18n="footer.firesoft" class="mobile-nav-link">مشاريع FireSoft</a>
         </nav>
       </div>
-      <div class="pt-5 border-t border-white/10 space-y-2.5">
-        <button type="button" onclick="toggleHajezLang()" class="w-full py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold">
-          🌐 <span data-i18n="nav.langLabel">EN</span>
+      <div class="drawer-actions">
+        <button type="button" onclick="toggleHajezLang()" class="button header-language" data-i18n-aria="nav.switchLanguage" aria-label="Switch to English">
+          <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+          <span data-i18n="nav.langLabel">EN</span>
         </button>
-        <a href="#download" class="mobile-nav-link block w-full py-2.5 rounded-xl btn-hajez text-center text-sm font-bold">
+        <a href="#download" class="mobile-nav-link button btn-hajez">
           <span data-i18n="nav.downloadNow">تحميل الآن</span>
         </a>
       </div>
     </div>
   </div>
 
-  <main>
+  <main id="home">
 
-    <!-- ======================================================================
-         1. HERO SECTION (Exact Match to Reference Layout & Lighting)
-         ====================================================================== -->
-    <section id="home" class="pt-8 pb-8 sm:pt-12 sm:pb-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+    <section class="hero page-width" aria-labelledby="heroTitle">
+      <div class="hero-grid">
 
-        <!-- Right Column (Text + CTAs + Meta) -->
-        <div class="lg:col-span-6 space-y-5 text-right order-1">
-          <!-- Frosted Pill Badge -->
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-white shadow-sm text-xs sm:text-sm font-extrabold text-[#1659B8]">
-            <svg class="w-4 h-4 text-[#1379F7]" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-            <span data-i18n="hero.badge">حل ذكي لإدارة استخدام الإنترنت</span>
-          </div>
-
-          <!-- Bold Navy + Blue Highlight Headline -->
-          <h1 class="text-3xl sm:text-[2.75rem] font-black text-[#0F1D3A] leading-[1.22]">
-            <span class="block" data-i18n="hero.titleLine1">تحكّم كامل بسرعة الإنترنت</span>
-            <span data-i18n="hero.titleLine2Pre">مع </span>
-            <span class="text-[#1379F7]" data-i18n="hero.titleHighlight">حاجز نت (HajezNet)</span>
+        <div class="hero-copy">
+          <h1 id="heroTitle" class="hero-title">
+            <span class="title-line" data-i18n="hero.titleLine1">تحكّم كامل بسرعة الإنترنت</span>
+            <span data-i18n="hero.titleLine2Pre">مع حاجز نت</span>
+            <bdi dir="ltr" class="title-accent" data-i18n="hero.titleHighlight">(HajezNet)</bdi>
           </h1>
 
-          <!-- Concise Subtitle -->
-          <p data-i18n="hero.subtitle" class="text-[#3B4C6B] text-sm sm:text-base leading-relaxed max-w-xl font-medium">
+          <p data-i18n="hero.subtitle">
             راقب استهلاك الإنترنت لحظياً، حدّد سرعة التطبيقات، احظرها عند الحاجة، وأوقف تحديثات النظام والبرامج الصامتة بسهولة وأمان.
           </p>
 
-          <!-- Primary & Secondary CTA Buttons -->
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <a id="heroDownloadBtn" href="downloads/HajezNet-Setup.exe" download="HajezNet-Setup.exe" data-modal-os="windows" class="px-6 py-3.5 rounded-2xl btn-hajez text-sm sm:text-base font-extrabold inline-flex items-center gap-2.5">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <div class="hero-actions">
+            <a id="heroDownloadBtn" href="downloads/HajezNet-Setup.exe" download="HajezNet-Setup.exe" data-release-download="setup" class="button btn-hajez">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span data-i18n="hero.ctaDownload">تحميل حاجز نت لويندوز</span>
             </a>
 
-            <a href="#features" class="px-6 py-3.5 rounded-2xl btn-glass text-sm sm:text-base font-extrabold inline-flex items-center gap-2">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <a href="#features" class="button btn-glass">
+              <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
               <span data-i18n="hero.ctaExplore">استكشف المزايا</span>
             </a>
           </div>
 
-          <!-- Meta Info Strip (Matches Reference Bottom Icons Row) -->
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs sm:text-[13px] font-bold text-[#334155]">
-            <span class="inline-flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-[#1379F7]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <div class="hero-meta">
+            <span>
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
               <span data-i18n="hero.versionLabel">الإصدار :</span>
-              <span class="font-mono text-[#0F1D3A]" data-release="version">v1.0.0</span>
+              <span data-release="version">v1.0.0</span>
             </span>
 
-            <span class="inline-flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-[#1379F7]" fill="currentColor" viewBox="0 0 24 24"><path d="M3 5.5L10.5 4.5V11.5H3V5.5ZM3 18.5L10.5 19.5V12.5H3V18.5ZM11.5 4.35L21 3V11.5H11.5V4.35ZM11.5 19.65L21 21V12.5H11.5V19.65Z"/></svg>
-              <span data-i18n="hero.osLabel">Windows · Linux · macOS</span>
+            <span>
+              <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><path d="M3 5.5L10.5 4.5V11.5H3V5.5ZM3 18.5L10.5 19.5V12.5H3V18.5ZM11.5 4.35L21 3V11.5H11.5V4.35ZM11.5 19.65L21 21V12.5H11.5V19.65Z"/></svg>
+              <bdi dir="ltr" data-i18n="hero.osLabel">Windows 10 / 11</bdi>
             </span>
 
-            <span class="inline-flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-[#1379F7]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+            <span>
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
               <span data-i18n="hero.sizeLabel">الحجم :</span>
-              <span id="heroSizeVal" class="font-mono text-[#0F1D3A]">69.1 ميجابايت</span>
+              <span id="heroSizeVal">69.1 ميجابايت</span>
             </span>
           </div>
         </div>
 
-        <!-- Left Column (3D Laptop & Shield Artwork) -->
-        <div class="lg:col-span-6 order-2 flex justify-center">
-          <img src="assets/images/hero-3d.jpg" alt="حاجز نت - مراقبة سرعة الإنترنت وحماية الشبكة" class="w-full max-w-[560px] h-auto art-blend-hero select-none pointer-events-none">
+        <div class="hero-art">
+          <img src="assets/images/hero-3d.jpg" alt="" width="1152" height="864" fetchpriority="high" class="art-blend-hero">
         </div>
 
       </div>
     </section>
 
-    <!-- ======================================================================
-         2. 5-FEATURE FROSTED GLASS BAR (#features — Exact Reference Match)
-         ====================================================================== -->
-    <section id="features" class="py-4 sm:py-6 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="glass-panel rounded-3xl px-4 py-6 sm:px-6 sm:py-7">
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 lg:gap-0 lg:divide-x lg:divide-x-reverse lg:divide-blue-100/80 text-center">
+    <section id="features" class="page-width">
+      <div class="glass-panel">
+        <div class="feature-grid">
 
-          <!-- 1. Speed Monitor -->
-          <div class="px-3 flex flex-col items-center">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-500 flex items-center justify-center mb-3 shadow-xs">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <div class="feature">
+            <div class="feature-icon">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 21a10 10 0 1 1 12 0H6ZM12 6v1m6 5h1M5 12h1m6 3 3-4"/><circle cx="12" cy="15" r="1.4" stroke-width="1.6"/></svg>
             </div>
-            <h2 data-i18n="features.f1Title" class="text-sm sm:text-base font-black text-[#0F1D3A] mb-1">مراقبة السرعة</h2>
-            <p data-i18n="features.f1Desc" class="text-xs text-[#475569] leading-relaxed">تعرف على استهلاك كل برنامج لحظياً.</p>
+            <h2 data-i18n="features.f1Title">مراقبة السرعة</h2>
+            <p data-i18n="features.f1Desc">تعرف على استهلاك كل برنامج لحظياً.</p>
           </div>
 
-          <!-- 2. App Management -->
-          <div class="px-3 flex flex-col items-center">
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-blue-500 flex items-center justify-center mb-3 shadow-xs">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          <div class="feature">
+            <div class="feature-icon">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
             </div>
-            <h2 data-i18n="features.f2Title" class="text-sm sm:text-base font-black text-[#0F1D3A] mb-1">إدارة التطبيقات</h2>
-            <p data-i18n="features.f2Desc" class="text-xs text-[#475569] leading-relaxed">راقب، حدّد، أو احظر أي تطبيق بسهولة.</p>
+            <h2 data-i18n="features.f2Title">إدارة التطبيقات</h2>
+            <p data-i18n="features.f2Desc">راقب، حدّد، أو احظر أي تطبيق بسهولة.</p>
           </div>
 
-          <!-- 3. Pause Updates -->
-          <div class="px-3 flex flex-col items-center">
-            <div class="w-12 h-12 rounded-2xl bg-violet-50 border border-violet-100 text-violet-500 flex items-center justify-center mb-3 shadow-xs">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <div class="feature">
+            <div class="feature-icon">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </div>
-            <h2 data-i18n="features.f3Title" class="text-sm sm:text-base font-black text-[#0F1D3A] mb-1">إيقاف التحديثات</h2>
-            <p data-i18n="features.f3Desc" class="text-xs text-[#475569] leading-relaxed">أوقف تحديثات النظام والبرامج الصامتة.</p>
+            <h2 data-i18n="features.f3Title">إيقاف التحديثات</h2>
+            <p data-i18n="features.f3Desc">أوقف تحديثات النظام والبرامج الصامتة.</p>
           </div>
 
-          <!-- 4. Data Saver -->
-          <div class="px-3 flex flex-col items-center">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 text-amber-500 flex items-center justify-center mb-3 shadow-xs">
-              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          <div class="feature">
+            <div class="feature-icon">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 2 3 14h7l-1 8 12-13h-8l1-7z"/></svg>
             </div>
-            <h2 data-i18n="features.f4Title" class="text-sm sm:text-base font-black text-[#0F1D3A] mb-1">توفير البيانات</h2>
-            <p data-i18n="features.f4Desc" class="text-xs text-[#475569] leading-relaxed">قلّل استهلاك الإنترنت وحافظ على باقتك.</p>
+            <h2 data-i18n="features.f4Title">توفير البيانات</h2>
+            <p data-i18n="features.f4Desc">قلّل استهلاك الإنترنت وحافظ على باقتك.</p>
           </div>
 
-          <!-- 5. Safety & Privacy -->
-          <div class="px-3 flex flex-col items-center col-span-2 sm:col-span-1">
-            <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center mb-3 shadow-xs">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          <div class="feature">
+            <div class="feature-icon">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             </div>
-            <h2 data-i18n="features.f5Title" class="text-sm sm:text-base font-black text-[#0F1D3A] mb-1">أمان وخصوصية</h2>
-            <p data-i18n="features.f5Desc" class="text-xs text-[#475569] leading-relaxed">تحكم كامل دون جمع بيانات أو التأثير على النظام.</p>
+            <h2 data-i18n="features.f5Title">أمان وخصوصية</h2>
+            <p data-i18n="features.f5Desc">تحكم كامل دون جمع بيانات أو التأثير على النظام.</p>
           </div>
 
         </div>
       </div>
     </section>
 
-    <!-- ======================================================================
-         3. HOW IT WORKS (3 STEPS) + MULTI-OS DOWNLOAD & 3D BOX (#download)
-         ====================================================================== -->
-    <section id="download" class="py-10 sm:py-14 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+    <section id="download" class="page-width">
+      <div class="download-grid">
 
-        <!-- Right Side: How It Works (3 Connected Cards) -->
-        <div class="lg:col-span-5 space-y-5">
+        <div class="steps">
           <div>
-            <h2 data-i18n="steps.title" class="text-2xl font-black text-[#0F1D3A]">طريقة العمل</h2>
-            <p data-i18n="steps.subtitle" class="text-xs sm:text-sm text-[#475569] font-semibold mt-1">ابدأ في 3 خطوات بسيطة</p>
+            <h2 data-i18n="steps.title">طريقة العمل</h2>
+            <p data-i18n="steps.subtitle">ابدأ في 3 خطوات بسيطة</p>
           </div>
 
-          <div class="flex items-stretch justify-between gap-2 sm:gap-3">
-            <!-- Step 1 -->
-            <div class="step-card flex-1 rounded-2xl p-4 flex flex-col items-center text-center">
-              <div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-sky-400 text-white flex items-center justify-center mb-2.5 shadow-md">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <div class="step-list">
+            <div class="step-card">
+              <div class="step-icon">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               </div>
-              <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center mb-1.5 font-mono">1</span>
-              <span data-i18n="steps.s1" class="text-xs sm:text-[13px] font-extrabold text-[#0F1D3A]">حمّل البرنامج</span>
+              <span class="step-number">1</span>
+              <span data-i18n="steps.s1">حمّل البرنامج</span>
             </div>
 
-            <div class="flex items-center text-blue-500">
-              <svg class="w-5 h-5 step-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            <div class="step-connector">
+              <svg aria-hidden="true" class="step-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             </div>
 
-            <!-- Step 2 -->
-            <div class="step-card flex-1 rounded-2xl p-4 flex flex-col items-center text-center">
-              <div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-sky-400 text-white flex items-center justify-center mb-2.5 shadow-md">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div class="step-card">
+              <div class="step-icon">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
               </div>
-              <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center mb-1.5 font-mono">2</span>
-              <span data-i18n="steps.s2" class="text-xs sm:text-[13px] font-extrabold text-[#0F1D3A]">ثبّته على جهازك</span>
+              <span class="step-number">2</span>
+              <span data-i18n="steps.s2">ثبّته على جهازك</span>
             </div>
 
-            <div class="flex items-center text-blue-500">
-              <svg class="w-5 h-5 step-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            <div class="step-connector">
+              <svg aria-hidden="true" class="step-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             </div>
 
-            <!-- Step 3 -->
-            <div class="step-card flex-1 rounded-2xl p-4 flex flex-col items-center text-center">
-              <div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-sky-400 text-white flex items-center justify-center mb-2.5 shadow-md">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            <div class="step-card">
+              <div class="step-icon">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
               </div>
-              <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center mb-1.5 font-mono">3</span>
-              <span data-i18n="steps.s3" class="text-xs sm:text-[13px] font-extrabold text-[#0F1D3A]">ابدأ بالتحكم والإدارة</span>
+              <span class="step-number">3</span>
+              <span data-i18n="steps.s3">ابدأ بالتحكم والإدارة</span>
             </div>
           </div>
         </div>
 
-        <!-- Left Side: Download Controls + 3D Software Box -->
-        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
-          <div class="sm:col-span-8 space-y-4 text-right">
+        <div class="download-panel">
+          <div class="download-copy">
             <div>
-              <h2 data-i18n="download.title" class="text-2xl sm:text-3xl font-black text-[#0F1D3A]">حمّل حاجز نت الآن</h2>
-              <p data-i18n="download.subtitle" class="text-xs sm:text-sm text-[#475569] leading-relaxed mt-1.5 font-medium">
-                برنامج خفيف وآمن يمنحك السيطرة الكاملة على استخدام الإنترنت وتحديثات النظام لـ Windows و Linux و macOS.
+              <h2 data-i18n="download.title">حمّل حاجز نت الآن</h2>
+              <p data-i18n="download.subtitle">
+                برنامج خفيف وآمن يمنحك السيطرة الكاملة على استخدام الإنترنت وتحديثات النظام.
               </p>
             </div>
 
-            <!-- Multi-OS Selector Pills -->
-            <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Operating System">
-              <button type="button" class="os-tab-btn active" data-os="windows">
-                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 5.5L10.5 4.5V11.5H3V5.5ZM3 18.5L10.5 19.5V12.5H3V18.5ZM11.5 4.35L21 3V11.5H11.5V4.35ZM11.5 19.65L21 21V12.5H11.5V19.65Z"/></svg>
-                <span>Windows</span>
-              </button>
-              <button type="button" class="os-tab-btn" data-os="linux">
-                <span>🐧</span>
-                <span>Linux</span>
-              </button>
-              <button type="button" class="os-tab-btn" data-os="macos">
-                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-1 2.96 1.07.08 2.15-.52 2.82-1.33z"/></svg>
-                <span>macOS</span>
-              </button>
-            </div>
-
-            <!-- Primary Dynamic OS Download Button -->
-            <div class="space-y-2.5">
-              <a id="osPrimaryDownloadBtn" href="downloads/HajezNet-Setup.exe" download="HajezNet-Setup.exe" data-modal-os="windows" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl btn-hajez text-sm font-extrabold inline-flex items-center justify-center gap-2.5">
-                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                <span id="osPrimaryDownloadLabel">تنزيل المثبت الرسمي (HajezNet-Setup.exe)</span>
-                <span id="osPrimarySizeBadge" class="px-2 py-0.5 rounded-lg bg-white/20 text-[11px] font-mono">69.1 ميجابايت</span>
-              </a>
-
-              <div id="osSecondaryRow" class="pt-0.5"></div>
-            </div>
-
-            <!-- 3 Green Trust Checkmarks (Matches Reference Image) -->
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-bold text-[#334155]">
-              <span class="inline-flex items-center gap-1.5"><span class="text-emerald-500 font-black">✓</span><span data-i18n="download.check1">تثبيت سريع</span></span>
-              <span class="inline-flex items-center gap-1.5"><span class="text-emerald-500 font-black">✓</span><span data-i18n="download.check2">بدون إعلانات</span></span>
-              <span class="inline-flex items-center gap-1.5"><span class="text-emerald-500 font-black">✓</span><span data-i18n="download.check3">تحديثات مستمرة</span></span>
+            <a href="downloads/HajezNet-v1.0.0-Windows-x64.zip" download="HajezNet-v1.0.0-Windows-x64.zip" data-release-download="portable" class="button btn-hajez">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span data-i18n="download.winPortable">تنزيل مباشر لويندوز (ZIP)</span>
+            </a>
+            <details class="download-options">
+              <summary data-i18n="download.moreOptions">خيارات التنزيل الأخرى</summary>
+              <ul>
+                <li><a href="downloads/HajezNet-Setup.exe" download="HajezNet-Setup.exe" data-release-download="setup" data-i18n="download.winBtn">مثبت ويندوز (EXE)</a></li>
+                <li><a href="downloads/HajezNet-v1.0.0-Linux.tar.gz" download="HajezNet-v1.0.0-Linux.tar.gz" data-release-download="linux" data-i18n="download.linuxBtn">تنزيل نسخة لينكس (Linux .tar.gz)</a></li>
+                <li><a href="downloads/HajezNet-v1.0.0-macOS.tar.gz" download="HajezNet-v1.0.0-macOS.tar.gz" data-release-download="macos" data-i18n="download.macBtn">تنزيل نسخة ماك (macOS .tar.gz)</a></li>
+              </ul>
+            </details>
+            <div class="download-checks">
+              <span><span class="check">✓</span><span data-i18n="download.check1">تثبيت سريع</span></span>
+              <span><span class="check">✓</span><span data-i18n="download.check2">بدون إعلانات</span></span>
+              <span><span class="check">✓</span><span data-i18n="download.check3">تحديثات مستمرة</span></span>
             </div>
           </div>
 
-          <!-- Glossy 3D Software Box Artwork -->
-          <div class="sm:col-span-4 flex justify-center">
-            <img src="assets/images/box-3d.jpg" alt="HajezNet Package Box" class="w-44 sm:w-full max-w-[210px] h-auto art-blend-box select-none">
+          <div class="box-art">
+            <img src="assets/images/box-3d.jpg" alt="" width="864" height="1152" class="art-blend-box">
           </div>
         </div>
 
       </div>
     </section>
 
-    <!-- ======================================================================
-         4. FAQ SECTION WITH 3D SPEEDOMETER ARTWORK (#faq — Exact Reference Match)
-         ====================================================================== -->
-    <section id="faq" class="pt-6 pb-16 sm:pt-8 sm:pb-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+    <section id="faq" class="page-width">
+      <div class="faq-grid">
 
-        <!-- Right Side: FAQ Accordion -->
-        <div class="lg:col-span-7 space-y-4">
-          <div class="flex items-center gap-2.5 mb-2">
-            <span class="w-8 h-8 rounded-xl bg-white/85 border border-blue-200 text-[#1379F7] flex items-center justify-center shadow-xs">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+        <div class="faq-content">
+          <div class="faq-heading">
+            <span>
+              <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
             </span>
-            <h2 data-i18n="faq.title" class="text-2xl font-black text-[#0F1D3A]">الأسئلة الشائعة</h2>
+            <h2 data-i18n="faq.title">الأسئلة الشائعة</h2>
           </div>
 
-          <div class="space-y-3">
-            <div class="faq-item">
-              <button type="button" class="faq-question text-sm sm:text-base">
+          <div class="faq-list">
+            <details class="faq-item" name="faq" open>
+              <summary class="faq-question">
                 <span data-i18n="faq.q1">لماذا يجب استخدام حاجز نت بدلاً من الطرق التقليدية؟</span>
-                <svg class="w-5 h-5 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
-              </button>
-              <div class="faq-answer text-xs sm:text-sm" data-i18n="faq.a1">لأنه يمنحك تحكماً دقيقاً وسريعاً في استهلاك الإنترنت لكل تطبيق لحظياً، مع ميزات متقدمة مثل حظر التطبيقات وتقييد سرعتها وإيقاف التحديثات الصامتة ومفتاح توفير البيانات وأداة الإنقاذ الفورية.</div>
-            </div>
+                <svg aria-hidden="true" class="faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="faq-answer" data-i18n="faq.a1">لأنه يمنحك تحكماً دقيقاً وسريعاً في استهلاك الإنترنت لكل تطبيق لحظياً، مع ميزات متقدمة مثل حظر التطبيقات وتقييد سرعتها وإيقاف التحديثات الصامتة ومفتاح توفير البيانات وأداة الإنقاذ الفورية.</div>
+            </details>
 
-            <div class="faq-item">
-              <button type="button" class="faq-question text-sm sm:text-base">
+            <details class="faq-item" name="faq">
+              <summary class="faq-question">
                 <span data-i18n="faq.q2">هل يمكنني إيقاف تحديثات النظام نهائياً أو بشكل مؤقت؟</span>
-                <svg class="w-5 h-5 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
-              </button>
-              <div class="faq-answer text-xs sm:text-sm" data-i18n="faq.a2">نعم، يمكنك إيقاف خدمات تحديثات ويندوز ولينكس وماك بنقرة واحدة، كما يتوفر زر «سماح مؤقت (ساعتين)» للتحديث متى شئت ثم إعادة الإيقاف تلقائياً.</div>
-            </div>
+                <svg aria-hidden="true" class="faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="faq-answer" data-i18n="faq.a2">نعم، يمكنك إيقاف خدمات تحديثات ويندوز ولينكس وماك بنقرة واحدة، كما يتوفر زر «سماح مؤقت (ساعتين)» للتحديث متى شئت ثم إعادة الإيقاف تلقائياً.</div>
+            </details>
 
-            <div class="faq-item">
-              <button type="button" class="faq-question text-sm sm:text-base">
+            <details class="faq-item" name="faq">
+              <summary class="faq-question">
                 <span data-i18n="faq.q3">هل يدعم التطبيق حظر أي برنامج أو تحديد سرعته؟</span>
-                <svg class="w-5 h-5 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
-              </button>
-              <div class="faq-answer text-xs sm:text-sm" data-i18n="faq.a3">بالتأكيد! يمكنك حظر الصادر أو الوارد أو كليهما لأي برنامج عبر جدار الحماية، وتحديد سرعة التنزيل والرفع بالكيلوبايت/ثانية بشكل دائم أو مؤقت.</div>
-            </div>
+                <svg aria-hidden="true" class="faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="faq-answer" data-i18n="faq.a3">بالتأكيد! يمكنك حظر الصادر أو الوارد أو كليهما لأي برنامج عبر جدار الحماية، وتحديد سرعة التنزيل والرفع بالكيلوبايت/ثانية بشكل دائم أو مؤقت.</div>
+            </details>
 
-            <div class="faq-item">
-              <button type="button" class="faq-question text-sm sm:text-base">
+            <details class="faq-item" name="faq">
+              <summary class="faq-question">
                 <span data-i18n="faq.q4">ما هي أنظمة التشغيل المدعومة؟</span>
-                <svg class="w-5 h-5 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
-              </button>
-              <div class="faq-answer text-xs sm:text-sm" data-i18n="faq.a4">يتوفر حاجز نت رسمياً لأنظمة Windows 10 و Windows 11 (مثبت HajezNet-Setup.exe أو نسخة محمولة ZIP)، بالإضافة إلى حزم التثبيت الرسمية لأنظمة Linux و macOS.</div>
-            </div>
+                <svg aria-hidden="true" class="faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="faq-answer" data-i18n="faq.a4">يتوفر حاجز نت رسمياً لأنظمة Windows 10 و Windows 11 (مثبت HajezNet-Setup.exe أو نسخة محمولة ZIP)، بالإضافة إلى حزم التثبيت الرسمية لأنظمة Linux و macOS.</div>
+            </details>
 
-            <div class="faq-item">
-              <button type="button" class="faq-question text-sm sm:text-base">
+            <details class="faq-item" name="faq">
+              <summary class="faq-question">
                 <span data-i18n="faq.q5">هل التطبيق مجاني ومن هي الجهة المطوّرة له؟</span>
-                <svg class="w-5 h-5 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
-              </button>
-              <div class="faq-answer text-xs sm:text-sm" data-i18n="faq.a5">نعم، التطبيق مجاني بالكامل بدون أي إعلانات أو تتبع، ويعمل 100% محلياً على جهازك وهو من تطوير شركة FireSoft.</div>
-            </div>
+                <svg aria-hidden="true" class="faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="faq-answer" data-i18n="faq.a5">نعم، التطبيق مجاني بالكامل بدون أي إعلانات أو تتبع، ويعمل 100% محلياً على جهازك وهو من تطوير شركة FireSoft.</div>
+            </details>
           </div>
         </div>
 
-        <!-- Left Side: 3D Speedometer & Download Cloud Artwork -->
-        <div class="lg:col-span-5 flex justify-center">
-          <img src="assets/images/faq-3d.jpg" alt="قياس سرعة الشبكة وتنزيل حاجز نت" class="w-full max-w-[430px] h-auto art-blend-faq select-none pointer-events-none">
+        <div class="faq-art">
+          <img src="assets/images/faq-3d.jpg" alt="" width="1152" height="864" class="art-blend-faq">
         </div>
 
       </div>
@@ -487,88 +415,70 @@
 
   </main>
 
-  <!-- ======================================================================
-       DEEP ROYAL NAVY FOOTER (Exact Match to Reference Bottom Bar)
-       ====================================================================== -->
-  <footer class="navy-footer text-slate-300 py-5">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+  <footer class="navy-footer">
+    <div class="page-width">
+      <div class="footer-row">
 
-        <!-- Brand -->
-        <a href="#home" class="flex items-center gap-2.5">
-          <img src="assets/images/hajeznet-icon.png" alt="حاجز نت" class="h-8 w-8 object-contain">
-          <div class="leading-tight">
-            <span class="block text-white font-black text-sm">حاجز نت</span>
-            <span class="block text-sky-300 text-[10px] font-bold">HajezNet</span>
+        <a href="#home" class="brand">
+          <img src="assets/images/hajeznet-icon.png" alt="حاجز نت">
+          <div>
+            <span>حاجز نت</span>
+            <span>HajezNet</span>
           </div>
         </a>
 
-        <!-- Center Links -->
-        <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-bold text-slate-300">
-          <a href="#home" data-i18n="footer.home" class="hover:text-white transition-colors">الرئيسية</a>
-          <a href="#features" data-i18n="footer.features" class="hover:text-white transition-colors">الميزات</a>
-          <a href="#faq" data-i18n="footer.faq" class="hover:text-white transition-colors">الأسئلة الشائعة</a>
-          <a href="https://wa.me/967774214447?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20FireSoft%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%AD%D9%88%D9%84%20%D8%AD%D8%A7%D8%AC%D8%B2%20%D9%86%D8%AA" target="_blank" rel="noopener noreferrer" data-i18n="footer.support" class="hover:text-white transition-colors">الدعم</a>
-          <a href="https://firesoft.dev/portfolio.html" target="_blank" rel="noopener noreferrer" data-i18n="footer.firesoft" class="text-orange-400 hover:text-orange-300 transition-colors">مشاريع FireSoft</a>
-        </div>
+        <nav class="footer-nav">
+          <a href="#home" data-i18n="footer.home">الرئيسية</a>
+          <a href="#features" data-i18n="footer.features">الميزات</a>
+          <a href="#faq" data-i18n="footer.faq">الأسئلة الشائعة</a>
+          <a href="https://wa.me/967774214447?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20FireSoft%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%AD%D9%88%D9%84%20%D8%AD%D8%A7%D8%AC%D8%B2%20%D9%86%D8%AA" target="_blank" rel="noopener noreferrer" data-i18n="footer.support">الدعم</a>
+        </nav>
 
-        <!-- Rights -->
-        <div data-i18n="footer.rights" class="text-xs text-slate-400 font-semibold">
-          جميع الحقوق محفوظة &copy; <span id="currentYear">2026</span> حاجز نت — تطوير FireSoft
+        <div class="footer-rights">
+          <span data-i18n="footer.rights">جميع الحقوق محفوظة</span> &copy; <span id="currentYear">2026</span> <span data-i18n="footer.brand">حاجز نت</span>
         </div>
 
       </div>
     </div>
   </footer>
 
-  <!-- Floating WhatsApp Quick Support Button -->
-  <a href="https://wa.me/967774214447?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20FireSoft%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%AD%D9%88%D9%84%20%D8%AD%D8%A7%D8%AC%D8%B2%20%D9%86%D8%AA" target="_blank" rel="noopener noreferrer" class="fixed bottom-6 left-6 z-40 bg-emerald-500 text-white p-3 rounded-full shadow-2xl hover:scale-110 hover:bg-emerald-600 transition-all duration-300 flex items-center justify-center group" aria-label="محادثة واتساب">
-    <span data-i18n="whatsappTooltip" class="absolute -top-10 left-0 bg-[#0D1B3E] text-white text-[11px] font-bold py-1 px-3 rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-      تواصل مع دعم FireSoft
-    </span>
-    <span class="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-25 pointer-events-none"></span>
-    <svg class="w-6 h-6 relative z-10" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 24 24"><path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.76.46 3.45 1.32 4.95L2.05 22l5.25-1.35c1.45.79 3.08 1.21 4.74 1.21 5.52 0 10-4.48 10-10s-4.48-10-10-10zm5.58 14.15c-.24.67-1.39 1.24-1.92 1.32-.49.08-1.11.12-3.17-.71-2.71-1.11-4.46-3.88-4.59-4.06-.13-.18-1.1-1.46-1.1-2.79 0-1.33.7-1.98.95-2.25.25-.27.55-.34.73-.34.18 0 .36 0 .52.01.17.01.4-.06.63.48.24.57.81 1.98.88 2.12.07.14.12.31.02.5-.1.19-.15.31-.3.49-.15.18-.32.4-.46.54-.15.15-.31.31-.13.61.18.3 0.8 1.32 1.71 2.14 1.17 1.05 2.16 1.38 2.47 1.54.31.16.49.14.67-.07.18-.21.78-.91.99-1.23.21-.32.42-.27.71-.16.29.11 1.83.86 2.14 1.02.31.16.52.24.6.37.08.13.08.76-.16 1.43z"/></svg>
-  </a>
-
-  <!-- Download Confirmation & Per-OS Quick Steps Modal -->
-  <div id="downloadModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="downloadModalTitle">
-    <div class="modal-content p-6 sm:p-7 relative">
-      <button id="closeDownloadModalBtn" type="button" class="absolute top-5 left-5 p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors" aria-label="إغلاق">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+  <dialog id="downloadModal" class="download-modal" aria-labelledby="downloadModalTitle">
+    <div class="modal-content">
+      <button id="closeDownloadModalBtn" type="button" class="button modal-close" data-i18n-aria="modal.closeBtn" aria-label="إغلاق">
+        <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
 
-      <div class="flex items-center gap-3 mb-4">
-        <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#1379F7] flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7"/></svg>
+      <div class="modal-header">
+        <div class="modal-icon">
+          <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7"/></svg>
         </div>
         <div>
-          <h3 id="downloadModalTitle" data-i18n="modal.title" class="text-lg font-black text-[#0F1D3A]">بدأ تنزيل حاجز نت (HajezNet)!</h3>
-          <p data-i18n="modal.subtitle" class="text-xs text-slate-500">إذا لم يبدأ التنزيل تلقائياً خلال لحظات، اضغط الزر أدناه:</p>
+          <h3 id="downloadModalTitle" data-i18n="modal.title">بدأ تنزيل حاجز نت (HajezNet)!</h3>
+          <p data-i18n="modal.subtitle">إذا لم يبدأ التنزيل تلقائياً خلال لحظات، اضغط الزر أدناه:</p>
         </div>
       </div>
 
-      <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div id="modalFileName" class="text-xs font-extrabold text-[#0F1D3A] font-mono">HajezNet-Setup.exe</div>
-        <a id="modalManualBtn" href="downloads/HajezNet-Setup.exe" download="HajezNet-Setup.exe" class="px-4 py-2 rounded-xl btn-hajez text-xs font-bold">
+      <div class="modal-file">
+        <div id="modalFileName">HajezNet-Setup.exe</div>
+        <a id="modalManualBtn" href="downloads/HajezNet-Setup.exe" download="HajezNet-Setup.exe" class="button btn-hajez">
           <span data-i18n="modal.manualBtn">تنزيل يدوي مباشر</span>
         </a>
       </div>
 
-      <div class="space-y-2 mb-5">
-        <h4 data-i18n="modal.stepsTitle" class="text-sm font-bold text-[#0F1D3A]">خطوات التشغيل السريع:</h4>
-        <ol id="modalStepsList" class="space-y-1.5 text-xs sm:text-sm text-slate-600 list-decimal list-inside leading-relaxed"></ol>
+      <div class="modal-steps">
+        <h4 data-i18n="modal.stepsTitle">خطوات التشغيل السريع:</h4>
+        <ol id="modalStepsList"></ol>
       </div>
 
-      <button id="closeDownloadModalFooterBtn" type="button" data-i18n="modal.closeBtn" class="w-full py-2.5 rounded-xl bg-[#0D1B3E] hover:bg-[#142857] text-white text-sm font-bold transition-colors">
+      <button id="closeDownloadModalFooterBtn" type="button" data-i18n="modal.closeBtn" class="button modal-done">
         إغلاق
       </button>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Scripts -->
   <script src="assets/js/download-config.js?v=2.0"></script>
-  <script src="assets/js/translations.js?v=2.0"></script>
-  <script src="assets/js/i18n.js?v=2.0"></script>
-  <script src="assets/js/main.js?v=2.0"></script>
+  <script src="assets/js/translations.js?v=3.0"></script>
+  <script src="assets/js/i18n.js?v=3.0"></script>
+  <script src="assets/js/main.js?v=3.0"></script>
 </body>
 </html>

@@ -15,18 +15,20 @@ const HAJEZNET_TRANSLATIONS = {
       support: 'الدعم',
       firesoft: 'FireSoft',
       downloadNow: 'تحميل الآن',
-      langLabel: 'EN'
+      langLabel: 'EN',
+      switchLanguage: 'Switch to English',
+      openMenu: 'فتح القائمة'
     },
     hero: {
       badge: 'حل ذكي لإدارة استخدام الإنترنت',
       titleLine1: 'تحكّم كامل بسرعة الإنترنت',
-      titleLine2Pre: 'مع ',
-      titleHighlight: 'حاجز نت (HajezNet)',
+      titleLine2Pre: 'مع حاجز نت',
+      titleHighlight: '(HajezNet)',
       subtitle: 'راقب استهلاك الإنترنت لحظياً، حدّد سرعة التطبيقات، احظرها عند الحاجة، وأوقف تحديثات النظام والبرامج الصامتة بسهولة وأمان.',
       ctaDownload: 'تحميل حاجز نت لويندوز',
       ctaExplore: 'استكشف المزايا',
       versionLabel: 'الإصدار :',
-      osLabel: 'Windows · Linux · macOS',
+      osLabel: 'Windows 10 / 11',
       sizeLabel: 'الحجم :'
     },
     features: {
@@ -50,9 +52,10 @@ const HAJEZNET_TRANSLATIONS = {
     },
     download: {
       title: 'حمّل حاجز نت الآن',
-      subtitle: 'برنامج خفيف وآمن يمنحك السيطرة الكاملة على استخدام الإنترنت وتحديثات النظام لـ Windows و Linux و macOS.',
-      winBtn: 'تنزيل المثبت الرسمي (HajezNet-Setup.exe)',
-      winPortable: 'أو تحميل النسخة المحمولة (ZIP)',
+      subtitle: 'برنامج خفيف وآمن يمنحك السيطرة الكاملة على استخدام الإنترنت وتحديثات النظام.',
+      winBtn: 'مثبت ويندوز (EXE)',
+      winPortable: 'تنزيل مباشر لويندوز (ZIP)',
+      moreOptions: 'خيارات التنزيل الأخرى',
       linuxBtn: 'تنزيل نسخة لينكس (Linux .tar.gz)',
       linuxHint: 'بعد فك الضغط شغّل الأمر ./install.sh للتثبيت التلقائي',
       macBtn: 'تنزيل نسخة ماك (macOS .tar.gz)',
@@ -80,7 +83,8 @@ const HAJEZNET_TRANSLATIONS = {
       faq: 'الأسئلة الشائعة',
       support: 'الدعم',
       firesoft: 'مشاريع FireSoft',
-      rights: 'جميع الحقوق محفوظة &copy; <span id="currentYear">2026</span> حاجز نت — تطوير FireSoft'
+      rights: 'جميع الحقوق محفوظة',
+      brand: 'حاجز نت'
     },
     modal: {
       title: 'بدأ تنزيل حاجز نت (HajezNet)!',
@@ -90,6 +94,8 @@ const HAJEZNET_TRANSLATIONS = {
       winStep1: 'شغّل <code>HajezNet-Setup.exe</code> واقبل طلب صلاحية المسؤول (UAC) لإكمال التثبيت.',
       winStep2: 'عند ظهور شاشة SmartScreen أول مرة اختر <strong>More info</strong> ثم <strong>Run anyway</strong>.',
       winStep3: 'سيظهر اختصار حاجز نت على سطح المكتب مع أداة الإنقاذ <code>HajezNetRescue.exe</code>.',
+      portableStep1: 'فك ضغط ملف ZIP بالكامل.',
+      portableStep2: 'شغّل <code>HajezNet.exe</code> من المجلد المستخرج.',
       linuxStep1: 'فك ضغط الحزمة: <code>tar -xzf HajezNet-v1.0.0-Linux.tar.gz</code>.',
       linuxStep2: 'ادخل للمجلد وشغّل: <code>./install.sh</code> لتثبيت البيئة والأيقونة تلقائياً.',
       linuxStep3: 'شغّل التطبيق عبر الأمر <code>hajeznet</code> أو من قائمة التطبيقات.',
@@ -110,7 +116,9 @@ const HAJEZNET_TRANSLATIONS = {
       support: 'Support',
       firesoft: 'FireSoft',
       downloadNow: 'Download',
-      langLabel: 'عربي'
+      langLabel: 'AR',
+      switchLanguage: 'التبديل إلى العربية',
+      openMenu: 'Open menu'
     },
     hero: {
       badge: 'Smart Internet & Bandwidth Manager',
@@ -121,7 +129,7 @@ const HAJEZNET_TRANSLATIONS = {
       ctaDownload: 'Download for Windows',
       ctaExplore: 'Explore Features',
       versionLabel: 'Version:',
-      osLabel: 'Windows · Linux · macOS',
+      osLabel: 'Windows 10 / 11',
       sizeLabel: 'Size:'
     },
     features: {
@@ -146,8 +154,9 @@ const HAJEZNET_TRANSLATIONS = {
     download: {
       title: 'Download HajezNet Now',
       subtitle: 'Lightweight, secure desktop tool giving you full control over bandwidth and system updates across Windows, Linux, and macOS.',
-      winBtn: 'Download Official Installer (HajezNet-Setup.exe)',
-      winPortable: 'Or download Portable Archive (ZIP)',
+      winBtn: 'Windows installer (EXE)',
+      winPortable: 'Download for Windows (ZIP)',
+      moreOptions: 'Other download options',
       linuxBtn: 'Download for Linux (.tar.gz)',
       linuxHint: 'Extract and run ./install.sh for automatic setup & desktop icon',
       macBtn: 'Download for macOS (.tar.gz)',
@@ -175,7 +184,8 @@ const HAJEZNET_TRANSLATIONS = {
       faq: 'FAQ',
       support: 'Support',
       firesoft: 'FireSoft Portfolio',
-      rights: 'All Rights Reserved &copy; <span id="currentYear">2026</span> HajezNet — Engineered by FireSoft'
+      rights: 'All rights reserved',
+      brand: 'HajezNet'
     },
     modal: {
       title: 'Your HajezNet Download Started!',
@@ -185,6 +195,8 @@ const HAJEZNET_TRANSLATIONS = {
       winStep1: 'Run <code>HajezNet-Setup.exe</code> and approve the UAC prompt to complete setup.',
       winStep2: 'If Windows SmartScreen appears, click <strong>More info</strong> → <strong>Run anyway</strong>.',
       winStep3: 'Launch HajezNet from Desktop or Start Menu (includes <code>HajezNetRescue.exe</code>).',
+      portableStep1: 'Extract the entire ZIP archive.',
+      portableStep2: 'Run <code>HajezNet.exe</code> from the extracted folder.',
       linuxStep1: 'Extract the archive: <code>tar -xzf HajezNet-v1.0.0-Linux.tar.gz</code>.',
       linuxStep2: 'Open the extracted folder and run <code>./install.sh</code>.',
       linuxStep3: 'Launch via <code>hajeznet</code> or from your Applications menu.',

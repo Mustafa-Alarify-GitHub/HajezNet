@@ -18,34 +18,34 @@ window.HAJEZNET_RELEASE = {
         "fileName": "HajezNet-Setup.exe",
         "url": "downloads/HajezNet-Setup.exe",
         "absoluteUrl": "https://hajeznet.firesoft.dev/downloads/HajezNet-Setup.exe",
-        "sizeBytes": 72442190,
-        "sizeLabel": "69.1 MB",
-        "sizeLabelAr": "69.1 ميجابايت"
+        "sizeBytes": 73277642,
+        "sizeLabel": "69.9 MB",
+        "sizeLabelAr": "69.9 ميجابايت"
       },
       "portable": {
         "fileName": "HajezNet-v1.0.0-Windows-x64.zip",
         "url": "downloads/HajezNet-v1.0.0-Windows-x64.zip",
         "absoluteUrl": "https://hajeznet.firesoft.dev/downloads/HajezNet-v1.0.0-Windows-x64.zip",
-        "sizeBytes": 62172956,
-        "sizeLabel": "59.3 MB",
-        "sizeLabelAr": "59.3 ميجابايت"
+        "sizeBytes": 62731108,
+        "sizeLabel": "59.8 MB",
+        "sizeLabelAr": "59.8 ميجابايت"
       }
     },
     "linux": {
       "fileName": "HajezNet-v1.0.0-Linux.tar.gz",
       "url": "downloads/HajezNet-v1.0.0-Linux.tar.gz",
       "absoluteUrl": "https://hajeznet.firesoft.dev/downloads/HajezNet-v1.0.0-Linux.tar.gz",
-      "sizeBytes": 182985,
-      "sizeLabel": "179 KB",
-      "sizeLabelAr": "179 كيلوبايت"
+      "sizeBytes": 507739,
+      "sizeLabel": "496 KB",
+      "sizeLabelAr": "496 كيلوبايت"
     },
     "macos": {
       "fileName": "HajezNet-v1.0.0-macOS.tar.gz",
       "url": "downloads/HajezNet-v1.0.0-macOS.tar.gz",
       "absoluteUrl": "https://hajeznet.firesoft.dev/downloads/HajezNet-v1.0.0-macOS.tar.gz",
-      "sizeBytes": 183101,
-      "sizeLabel": "179 KB",
-      "sizeLabelAr": "179 كيلوبايت"
+      "sizeBytes": 507853,
+      "sizeLabel": "496 KB",
+      "sizeLabelAr": "496 كيلوبايت"
     }
   }
 };

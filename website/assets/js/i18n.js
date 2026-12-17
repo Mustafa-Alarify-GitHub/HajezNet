@@ -83,6 +83,11 @@
           el.setAttribute('title', translation);
         }
       });
+
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+        const translation = getNestedTranslation(dict, el.dataset.i18nAria);
+        if (translation) el.setAttribute('aria-label', translation);
+      });
     }
 
     document.querySelectorAll('.lang-switcher-pill').forEach(pill => {

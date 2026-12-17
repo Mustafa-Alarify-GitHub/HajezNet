@@ -101,9 +101,17 @@ def package_windows_zip():
 def build_windows_setup_exe():
     print(f"[2/4] Building Windows Setup Installer -> {WIN_SETUP_NAME} ...")
     ico_file = ROOT / "assets" / "icon.ico"
+    png_file = ROOT / "assets" / "icon.png"
     manifest_file = ROOT / "uac_manifest.xml"
     setup_script = ROOT / "installer" / "windows_setup.py"
     work_dir = ROOT / "build" / "setup_work"
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    # Pre-scale a 48x48 PNG for Tk PhotoImage so the Setup stub doesn't bundle Pillow/NumPy
+    icon_48 = work_dir / "icon-48.png"
+    if png_file.exists():
+        from PIL import Image
+        Image.open(png_file).convert("RGBA").resize((48, 48), Image.Resampling.LANCZOS).save(icon_48, "PNG")
 
     cmd = [
         sys.executable, "-m", "PyInstaller",
@@ -118,6 +126,8 @@ def build_windows_setup_exe():
         f"--add-data={WIN_ZIP_PATH}{os.pathsep}payload",
         f"--add-data={ico_file}{os.pathsep}assets",
     ]
+    if icon_48.exists():
+        cmd.append(f"--add-data={icon_48}{os.pathsep}assets")
     if ico_file.exists():
         cmd.append(f"--icon={ico_file}")
     if manifest_file.exists():

@@ -19,6 +19,13 @@ PUBLISHER = "FireSoft"
 WEBSITE = "https://hajeznet.firesoft.dev"
 PAYLOAD_NAME = f"HajezNet-v{VERSION}-Windows-x64.zip"
 
+RLM = "\u200F"
+
+
+def rtl_text(text: str) -> str:
+    """Wrap Arabic text with RLM + RLE/PDF so Tkinter displays mixed AR/EN & punctuation cleanly."""
+    return f"\u202B{text}\u202C"
+
 
 def resource_path(rel: str) -> Path:
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -140,26 +147,32 @@ def perform_install(install_dir: Path, desktop_shortcut: bool, start_menu: bool,
 
 
 def run_gui():
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        pass
+
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 
     lang = {"code": "ar"}
     texts = {
         "ar": {
-            "title": f"تثبيت حاجز نت (HajezNet v{VERSION}) — FireSoft",
-            "heading": "معالج تثبيت حاجز نت (HajezNet)",
-            "sub": f"الإصدار {VERSION} لويندوز 10 و 11 (64 بت) • تطوير FireSoft",
-            "dir_lbl": "مسار التثبيت:",
-            "browse": "استعراض...",
-            "opt_desktop": "إنشاء اختصار على سطح المكتب",
-            "opt_start": "إضافة اختصار في قائمة ابدأ (مع أداة الإنقاذ HajezNetRescue)",
-            "opt_auto": "تشغيل تلقائي مصغّراً مع بدء ويندوز (--minimized)",
-            "opt_launch": "تشغيل حاجز نت مباشرة بعد اكتمال التثبيت",
+            "title": f"تثبيت حاجز نت v{VERSION} — FireSoft",
+            "heading": rtl_text("معالج تثبيت حاجز نت"),
+            "sub": rtl_text(f"الإصدار {VERSION} لويندوز 10 و 11 (64 بت) • تطوير FireSoft"),
+            "dir_lbl": rtl_text("مسار التثبيت:"),
+            "browse": rtl_text("استعراض..."),
+            "opt_desktop": rtl_text("إنشاء اختصار على سطح المكتب"),
+            "opt_start": rtl_text("إضافة اختصار في قائمة ابدأ مع أداة إنقاذ الشبكة"),
+            "opt_auto": rtl_text("تشغيل تلقائي مصغّراً مع بدء ويندوز"),
+            "opt_launch": rtl_text("تشغيل حاجز نت مباشرة بعد اكتمال التثبيت"),
             "install": "تثبيت الآن",
-            "installing": "جاري تثبيت الملفات وتهيئة الاختصارات...",
+            "installing": rtl_text("جاري تثبيت الملفات وتهيئة الاختصارات..."),
             "done_btn": "إنهاء",
             "cancel": "إلغاء",
-            "done_msg": "تم تثبيت حاجز نت (HajezNet) بنجاح!",
+            "done_msg": rtl_text("تم تثبيت حاجز نت بنجاح!"),
             "lang_btn": "English",
         },
         "en": {
@@ -181,10 +194,15 @@ def run_gui():
         },
     }
 
+    BG = "#0D1525"
+    HEADER_BG = "#13223F"
+    CARD_BG = "#152035"
+    BORDER = "#2B3B59"
+    ACCENT = "#147DF5"
+
     root = tk.Tk()
-    root.geometry("540x420")
+    root.configure(bg=BG)
     root.resizable(False, False)
-    root.configure(bg="#0D1525")
 
     ico = resource_path("assets/icon.ico")
     if ico.exists():
@@ -195,63 +213,136 @@ def run_gui():
 
     style = ttk.Style(root)
     style.theme_use("clam")
-    style.configure("TProgressbar", troughcolor="#152035", background="#147DF5", bordercolor="#2B3B59", lightcolor="#29A5FF", darkcolor="#147DF5")
+    style.configure(
+        "Hajez.Horizontal.TProgressbar",
+        troughcolor=CARD_BG,
+        background=ACCENT,
+        bordercolor=BORDER,
+        lightcolor="#29A5FF",
+        darkcolor=ACCENT,
+        thickness=12,
+    )
 
-    header = tk.Frame(root, bg="#13223F", height=84)
-    header.pack(fill="x")
-    header.pack_propagate(False)
+    # 1. Header (pinned top)
+    header = tk.Frame(root, bg=HEADER_BG, padx=22, pady=16)
+    header.pack(side="top", fill="x")
 
-    lbl_head = tk.Label(header, bg="#13223F", fg="#FFFFFF", font=("Segoe UI", 14, "bold"))
-    lbl_head.pack(anchor="e", padx=20, pady=(14, 2))
-    lbl_sub = tk.Label(header, bg="#13223F", fg="#7DD3FC", font=("Segoe UI", 9))
-    lbl_sub.pack(anchor="e", padx=20)
+    btn_lang = tk.Button(
+        header, bg="#1C2E52", fg="#E2E8F0", activebackground="#243B68", activeforeground="#FFFFFF",
+        relief="flat", font=("Segoe UI", 9, "bold"), padx=12, pady=4, cursor="hand2"
+    )
+    btn_lang.pack(side="left", anchor="n")
 
-    btn_lang = tk.Button(header, bg="#1C2E52", fg="#E2E8F0", relief="flat", font=("Segoe UI", 8, "bold"), padx=10, pady=3, cursor="hand2")
-    btn_lang.place(x=16, y=16)
+    header_brand = tk.Frame(header, bg=HEADER_BG)
+    header_brand.pack(side="right", fill="x", expand=True)
 
-    body = tk.Frame(root, bg="#0D1525", padx=24, pady=18)
-    body.pack(fill="both", expand=True)
+    icon_img_ref = None
+    png_icon = resource_path("assets/icon-48.png")
+    lbl_logo = None
+    if png_icon.exists():
+        try:
+            icon_img_ref = tk.PhotoImage(file=str(png_icon))
+            lbl_logo = tk.Label(header_brand, image=icon_img_ref, bg=HEADER_BG)
+            lbl_logo.image = icon_img_ref
+        except Exception:
+            lbl_logo = None
 
-    lbl_dir = tk.Label(body, bg="#0D1525", fg="#CBD5E1", font=("Segoe UI", 10, "bold"))
-    lbl_dir.pack(anchor="e", pady=(0, 6))
+    title_col = tk.Frame(header_brand, bg=HEADER_BG)
+    lbl_head = tk.Label(title_col, bg=HEADER_BG, fg="#FFFFFF", font=("Segoe UI", 14, "bold"))
+    lbl_head.pack(anchor="e")
+    lbl_sub = tk.Label(title_col, bg=HEADER_BG, fg="#7DD3FC", font=("Segoe UI", 9))
+    lbl_sub.pack(anchor="e", pady=(2, 0))
 
-    dir_row = tk.Frame(body, bg="#0D1525")
-    dir_row.pack(fill="x", pady=(0, 14))
+    # Thin divider under header
+    tk.Frame(root, bg=BORDER, height=1).pack(side="top", fill="x")
+
+    # 2. Footer (pinned bottom BEFORE body so buttons are NEVER clipped at any DPI!)
+    tk.Frame(root, bg=BORDER, height=1).pack(side="bottom", fill="x")
+    footer = tk.Frame(root, bg="#0B1220", padx=24, pady=14)
+    footer.pack(side="bottom", fill="x")
+
+    # 3. Main Body (fills remaining space cleanly)
+    body = tk.Frame(root, bg=BG, padx=24, pady=18)
+    body.pack(side="top", fill="both", expand=True)
+
+    lbl_dir = tk.Label(body, bg=BG, fg="#CBD5E1", font=("Segoe UI", 10, "bold"))
+    lbl_dir.pack(fill="x", pady=(0, 6))
+
+    dir_row = tk.Frame(body, bg=BG)
+    dir_row.pack(fill="x", pady=(0, 16))
     default_dir = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "HajezNet"
     dir_var = tk.StringVar(value=str(default_dir))
-    entry_dir = tk.Entry(dir_row, textvariable=dir_var, bg="#152035", fg="#FFFFFF", insertbackground="#FFFFFF", relief="flat", font=("Segoe UI", 10))
-    entry_dir.pack(side="left", fill="x", expand=True, ipady=6, padx=(0, 8))
+    entry_dir = tk.Entry(
+        dir_row, textvariable=dir_var, bg=CARD_BG, fg="#FFFFFF", insertbackground="#FFFFFF",
+        relief="flat", highlightthickness=1, highlightbackground=BORDER, highlightcolor=ACCENT,
+        font=("Segoe UI", 10)
+    )
 
     def choose_dir():
         d = filedialog.askdirectory(initialdir=dir_var.get())
         if d:
             dir_var.set(str(Path(d) / "HajezNet") if Path(d).name.lower() != "hajeznet" else d)
 
-    btn_browse = tk.Button(dir_row, command=choose_dir, bg="#1E2F4F", fg="#FFFFFF", relief="flat", font=("Segoe UI", 9, "bold"), padx=12, pady=5, cursor="hand2")
-    btn_browse.pack(side="right")
+    btn_browse = tk.Button(
+        dir_row, command=choose_dir, bg="#1E2F4F", fg="#FFFFFF",
+        activebackground="#273D66", activeforeground="#FFFFFF",
+        relief="flat", font=("Segoe UI", 9, "bold"), padx=14, pady=6, cursor="hand2"
+    )
 
+    # Custom cleanly-aligned checkbox rows (avoids Tkinter RTL staircase bug completely)
     var_desktop = tk.BooleanVar(value=True)
     var_start = tk.BooleanVar(value=True)
     var_auto = tk.BooleanVar(value=False)
     var_launch = tk.BooleanVar(value=True)
 
-    chk_opts = []
-    for var in (var_desktop, var_start, var_auto, var_launch):
-        c = tk.Checkbutton(
-            body, variable=var, bg="#0D1525", fg="#E2E8F0", selectcolor="#147DF5",
-            activebackground="#0D1525", activeforeground="#FFFFFF", font=("Segoe UI", 9)
+    options_box = tk.Frame(body, bg=CARD_BG, padx=14, pady=10, highlightthickness=1, highlightbackground=BORDER)
+    options_box.pack(fill="x", pady=(0, 14))
+
+    option_rows = []
+    for var, key in (
+        (var_desktop, "opt_desktop"),
+        (var_start, "opt_start"),
+        (var_auto, "opt_auto"),
+        (var_launch, "opt_launch"),
+    ):
+        row = tk.Frame(options_box, bg=CARD_BG, cursor="hand2")
+        row.pack(fill="x", pady=4)
+
+        box_lbl = tk.Label(
+            row, width=2, font=("Segoe UI", 9, "bold"), relief="flat",
+            padx=2, pady=0, cursor="hand2"
         )
-        c.pack(anchor="e", pady=3)
-        chk_opts.append(c)
+        txt_lbl = tk.Label(row, bg=CARD_BG, fg="#E2E8F0", font=("Segoe UI", 9), cursor="hand2")
 
-    lbl_status = tk.Label(body, text="", bg="#0D1525", fg="#7DD3FC", font=("Segoe UI", 9, "bold"))
-    lbl_status.pack(anchor="e", pady=(10, 4))
+        def make_sync(v=var, b=box_lbl):
+            def sync():
+                if v.get():
+                    b.config(text="✓", bg=ACCENT, fg="#FFFFFF")
+                else:
+                    b.config(text="", bg="#0D1525", fg="#0D1525")
+            return sync
 
-    progress = ttk.Progressbar(body, mode="determinate", maximum=100)
-    progress.pack(fill="x", pady=(0, 14))
+        sync_fn = make_sync()
 
-    footer = tk.Frame(root, bg="#0D1525", padx=24, pady=12)
-    footer.pack(fill="x")
+        def make_toggle(v=var, fn=sync_fn):
+            def toggle(_event=None):
+                v.set(not v.get())
+                fn()
+            return toggle
+
+        toggle_fn = make_toggle()
+        row.bind("<Button-1>", toggle_fn)
+        box_lbl.bind("<Button-1>", toggle_fn)
+        txt_lbl.bind("<Button-1>", toggle_fn)
+        sync_fn()
+
+        option_rows.append((row, box_lbl, txt_lbl, key))
+
+    lbl_status = tk.Label(body, text="", bg=BG, fg="#7DD3FC", font=("Segoe UI", 9, "bold"))
+    lbl_status.pack(fill="x", pady=(4, 6))
+
+    progress = ttk.Progressbar(body, mode="determinate", maximum=100, style="Hajez.Horizontal.TProgressbar")
+    progress.pack(fill="x")
 
     installed_exe = {"path": None}
 
@@ -265,7 +356,7 @@ def run_gui():
         btn_install.config(state="disabled")
         btn_cancel.config(state="disabled")
         btn_browse.config(state="disabled")
-        lbl_status.config(text=texts[lang["code"]]["installing"])
+        lbl_status.config(text=texts[lang["code"]]["installing"], fg="#7DD3FC")
 
         def worker():
             try:
@@ -294,29 +385,81 @@ def run_gui():
 
         threading.Thread(target=worker, daemon=True).start()
 
-    btn_install = tk.Button(footer, command=start_install, bg="#147DF5", fg="#FFFFFF", relief="flat", font=("Segoe UI", 10, "bold"), padx=24, pady=7, cursor="hand2")
-    btn_install.pack(side="right")
-
-    btn_cancel = tk.Button(footer, command=root.destroy, bg="#1C2C46", fg="#CBD5E1", relief="flat", font=("Segoe UI", 10), padx=16, pady=7, cursor="hand2")
-    btn_cancel.pack(side="left")
+    btn_install = tk.Button(
+        footer, command=start_install, bg=ACCENT, fg="#FFFFFF",
+        activebackground="#0B63CE", activeforeground="#FFFFFF",
+        relief="flat", font=("Segoe UI", 10, "bold"), padx=28, pady=8, cursor="hand2"
+    )
+    btn_cancel = tk.Button(
+        footer, command=root.destroy, bg="#1C2C46", fg="#CBD5E1",
+        activebackground="#263B5E", activeforeground="#FFFFFF",
+        relief="flat", font=("Segoe UI", 10), padx=18, pady=8, cursor="hand2"
+    )
 
     def apply_lang():
+        is_ar = lang["code"] == "ar"
         t = texts[lang["code"]]
-        anc = "e" if lang["code"] == "ar" else "w"
+        anc = "e" if is_ar else "w"
+        primary_side = "right" if is_ar else "left"
+        secondary_side = "left" if is_ar else "right"
+
         root.title(t["title"])
-        lbl_head.config(text=t["heading"])
+        btn_lang.pack_forget()
+        header_brand.pack_forget()
+        btn_lang.pack(side=secondary_side, anchor="n")
+        header_brand.pack(side=primary_side, fill="x", expand=True)
+
+        if lbl_logo:
+            lbl_logo.pack_forget()
+            lbl_logo.pack(side=primary_side, padx=(12, 0) if is_ar else (0, 12))
+        title_col.pack_forget()
+        title_col.pack(side=primary_side, fill="x", expand=True)
+
+        lbl_head.config(text=t["heading"], anchor=anc, justify="right" if is_ar else "left")
         lbl_head.pack_configure(anchor=anc)
-        lbl_sub.config(text=t["sub"])
+        lbl_sub.config(text=t["sub"], anchor=anc, justify="right" if is_ar else "left")
         lbl_sub.pack_configure(anchor=anc)
-        lbl_dir.config(text=t["dir_lbl"])
-        lbl_dir.pack_configure(anchor=anc)
+
+        lbl_dir.config(text=t["dir_lbl"], anchor=anc)
+        entry_dir.pack_forget()
+        btn_browse.pack_forget()
         btn_browse.config(text=t["browse"])
-        for c, key in zip(chk_opts, ("opt_desktop", "opt_start", "opt_auto", "opt_launch")):
-            c.config(text=t[key])
-            c.pack_configure(anchor=anc)
+        if is_ar:
+            btn_browse.pack(side="right", padx=(10, 0))
+            entry_dir.pack(side="left", fill="x", expand=True, ipady=6)
+        else:
+            entry_dir.pack(side="left", fill="x", expand=True, ipady=6, padx=(0, 10))
+            btn_browse.pack(side="right")
+
+        for _row, box_lbl, txt_lbl, key in option_rows:
+            box_lbl.pack_forget()
+            txt_lbl.pack_forget()
+            txt_lbl.config(text=t[key], anchor=anc, justify="right" if is_ar else "left")
+            if is_ar:
+                box_lbl.pack(side="right", padx=(10, 0))
+                txt_lbl.pack(side="right", fill="x", expand=True)
+            else:
+                box_lbl.pack(side="left", padx=(0, 10))
+                txt_lbl.pack(side="left", fill="x", expand=True)
+
+        lbl_status.config(anchor=anc)
+        btn_install.pack_forget()
+        btn_cancel.pack_forget()
         btn_install.config(text=t["done_btn"] if installed_exe["path"] else t["install"])
         btn_cancel.config(text=t["cancel"])
+        btn_install.pack(side=primary_side)
+        btn_cancel.pack(side=secondary_side)
         btn_lang.config(text=t["lang_btn"])
+
+        # Auto-size cleanly to fit DPI scaling with zero clipped widgets
+        root.update_idletasks()
+        req_w = max(580, root.winfo_reqwidth() + 20)
+        req_h = max(470, root.winfo_reqheight() + 12)
+        sw = root.winfo_screenwidth()
+        sh = root.winfo_screenheight()
+        x = max(0, (sw - req_w) // 2)
+        y = max(0, (sh - req_h) // 2)
+        root.geometry(f"{req_w}x{req_h}+{x}+{y}")
 
     def toggle_lang():
         lang["code"] = "en" if lang["code"] == "ar" else "ar"
