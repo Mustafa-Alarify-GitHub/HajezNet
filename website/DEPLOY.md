@@ -12,9 +12,9 @@
 ## 2. استنساخ المستودع على السيرفر (مرة واحدة فقط)
 ```bash
 cd /var/www
-sudo git clone https://github.com/Mustafa-Alarify-GitHub/HajezNet.git /var/www/HajezNet
-sudo chown -R www-data:www-data /var/www/HajezNet/website
-sudo chmod -R 755 /var/www/HajezNet/website
+sudo git clone https://github.com/Mustafa-Alarify-GitHub/HajezNet.git /var/www/hajeznet
+sudo chown -R www-data:www-data /var/www/hajeznet/website
+sudo chmod -R 755 /var/www/hajeznet/website
 ```
 *(إذا كان المستودع خاصاً Private، استخدم مفتاح SSH Deploy Key أو توكن GitHub: `https://<GITHUB_TOKEN>@github.com/Mustafa-Alarify-GitHub/HajezNet.git`).*
 
@@ -25,7 +25,7 @@ sudo chmod -R 755 /var/www/HajezNet/website
 - **Value:** عنوان الـ IP الخاص بسيرفر FireSoft
 
 ## 4. إعداد Nginx (`/etc/nginx/sites-available/hajeznet.firesoft.dev`)
-لاحظ أن `root` يشير إلى `/var/www/HajezNet/website` فقط حتى تبقى ملفات الكود المصدري و`.git` معزولة وغير مكشوفة للويب:
+لاحظ أن `root` يشير إلى `/var/www/hajeznet/website` فقط حتى تبقى ملفات الكود المصدري و`.git` معزولة وغير مكشوفة للويب:
 
 ```nginx
 server {
@@ -33,7 +33,7 @@ server {
     listen [::]:80;
     server_name hajeznet.firesoft.dev;
 
-    root /var/www/HajezNet/website;
+    root /var/www/hajeznet/website;
     index index.html;
 
     gzip on;

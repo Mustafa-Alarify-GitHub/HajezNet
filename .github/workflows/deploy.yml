@@ -19,12 +19,12 @@ jobs:
           port: 22
           script: |
             set -e
-            git config --global --add safe.directory /var/www/HajezNet
-            if [ ! -d /var/www/HajezNet/.git ]; then
-              echo "Error: /var/www/HajezNet is not cloned yet. Run git clone on the server first."
+            git config --global --add safe.directory /var/www/hajeznet
+            if [ ! -d /var/www/hajeznet/.git ]; then
+              echo "Error: /var/www/hajeznet is not cloned yet. Run git clone on the server first."
               exit 1
             fi
-            cd /var/www/HajezNet
+            cd /var/www/hajeznet
             git pull origin main
-            chown -R www-data:www-data /var/www/HajezNet/website
-            chmod -R 755 /var/www/HajezNet/website
+            chown -R www-data:www-data /var/www/hajeznet/website
+            chmod -R 755 /var/www/hajeznet/website
