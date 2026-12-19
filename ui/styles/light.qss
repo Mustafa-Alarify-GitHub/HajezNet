@@ -264,3 +264,27 @@ QPushButton#developerSite:focus { border-color: #12569b; }
 QTableWidget#connectionTable { border: none; }
 QFrame#detailsPanel QPushButton { padding: 6px 9px; }
 QFrame#detailsPanel QPushButton#displayControl { background: transparent; border: none; padding: 0; }
+
+/* Settings page */
+QScrollArea#settingsScroll { border: none; }
+QFrame#settingsCard { background: #ffffff; border: 1px solid #cedbed; border-radius: 12px; }
+QFrame#settingsDivider { background: #cedbed; border: none; }
+QWidget#settingsPage QLabel { background: transparent; border: none; color: #172b47; }
+QWidget#settingsPage QLabel[settingsRole="pageTitle"] { font-size: 23px; font-weight: 700; }
+QWidget#settingsPage QLabel[settingsRole="cardTitle"] { font-size: 15px; font-weight: 650; }
+QWidget#settingsPage QLabel[settingsRole="label"] { font-weight: 600; }
+QWidget#settingsPage QLabel[settingsRole="description"] { color: #4d6380; font-size: 12px; }
+QWidget#settingsPage QLabel[settingsRole="status"] {
+    background: #e7f5ee; color: #167047; font-size: 12px; font-weight: 600;
+    border-radius: 8px; padding: 4px 9px;
+}
+QWidget#settingsPage QSpinBox, QWidget#settingsPage QComboBox {
+    background: #f4f8fd; color: #172b47; border: 1px solid #abbfd8;
+    border-radius: 7px; padding: 5px 9px; min-height: 20px;
+}
+QWidget#settingsPage QSpinBox:focus, QWidget#settingsPage QComboBox:focus { border-color: #0879d0; }
+QWidget#settingsPage QComboBox::drop-down { border: none; width: 24px; }
+QWidget#settingsPage QSpinBox QLineEdit { background: transparent; border: none; padding: 0; }
+QWidget#settingsPage QSpinBox::up-button, QWidget#settingsPage QSpinBox::down-button { width: 0; height: 0; }
+QWidget#settingsPage QSpinBox:disabled { background: #edf2f8; border-color: #cedbed; color: #61748d; }
+QWidget#settingsPage QSpinBox QLineEdit:disabled { color: #61748d; }

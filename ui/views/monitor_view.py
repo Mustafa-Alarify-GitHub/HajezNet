@@ -14,7 +14,7 @@ import subprocess
 import logging
 from typing import List, Dict, Any, Optional
 
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QSignalBlocker
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
     QLineEdit, QPushButton, QLabel, QSplitter, QHeaderView, QMenu,
@@ -95,6 +95,10 @@ class MonitorView(QWidget):
 
         self.samples = {}
         self._cached_data: List[Dict[str, Any]] = []
+        self._visible_data: List[Dict[str, Any]] = []
+        self._display_rows = []
+        self._connections = None
+        self._connection_rows = []
         self._selected_item_data: Optional[Dict[str, Any]] = None
 
         self._init_ui()
@@ -191,11 +195,8 @@ class MonitorView(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)  # App Name
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)  # PID
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)  # Service
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)  # DL Speed
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)  # UL Speed
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)  # Session
-        header.setSectionResizeMode(6, QHeaderView.ResizeMode.ResizeToContents)  # Today
-        header.setSectionResizeMode(7, QHeaderView.ResizeMode.ResizeToContents)  # Rules
+        for column in range(3, self.table.columnCount()):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
 
         self.table.itemSelectionChanged.connect(self._on_row_selected)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -214,6 +215,7 @@ class MonitorView(QWidget):
         self.tiles.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tiles.setGridSize(QSize(140, 68))
         self.tiles.setIconSize(QSize(24, 24))
+        self.tiles.setUniformItemSizes(True)
         self.tiles.setModel(self.table.model())
         self.tiles.setSelectionModel(self.table.selectionModel())
         self.tiles.clicked.connect(lambda index: self.table.selectRow(index.row()))
@@ -279,6 +281,7 @@ class MonitorView(QWidget):
         self.conn_table.setMaximumHeight(150)
         self.details_toggle.toggled.connect(self.conn_table.setVisible)
         self.details_toggle.toggled.connect(lambda expanded: self.details_toggle.setText("⌄" if expanded else "›"))
+        self.details_toggle.toggled.connect(self._on_row_selected)
         for button, code in ((self.btn_block, 0xe733), (self.btn_limit, 0xec4a), (self.btn_whitelist, 0xe710),
                              (self.btn_folder, 0xe838), (self.btn_kill, 0xe711)):
             button.setIcon(symbol_icon(code, "#89a1bd", 14))
@@ -339,6 +342,7 @@ class MonitorView(QWidget):
             self.translator.tr("col_rules")
         ]
         self.table.setHorizontalHeaderLabels(headers)
+        self._size_data_columns()
 
         self.empty_connections.setText(self.translator.tr("details_empty"))
         conn_headers = [
@@ -351,23 +355,41 @@ class MonitorView(QWidget):
         self.search_edit.setPlaceholderText(self.translator.tr("search_placeholder"))
         self._update_action_buttons()
 
+    def _size_data_columns(self):
+        header = self.table.horizontalHeader()
+        metrics = self.table.fontMetrics()
+        rules = ("rule_allowed", "rule_blocked_out", "rule_blocked_in", "rule_blocked_both", "rule_whitelisted")
+        rule_width = max(metrics.horizontalAdvance(self.translator.tr(key)) for key in rules)
+        speed_width = metrics.horizontalAdvance("999.99 MB/s") + 45
+        total_width = metrics.horizontalAdvance("99999.99 GB") + 16
+        for column, width in enumerate((speed_width, speed_width, total_width, total_width, rule_width + 38), start=3):
+            header.resizeSection(column, max(width, header.sectionSizeHint(column)))
+
     def update_data(self, stats_list: List[Dict[str, Any]]):
-        """Called by Aggregator worker thread every 500ms."""
+        """Buffer the latest telemetry and update the table while it is visible."""
         self.metrics["active_apps"][1].setText(str(len(stats_list)))
-        self.samples = {
-            (row["pid"], row["exe_path"]): [
-                (self.samples.get((row["pid"], row["exe_path"]), [[], []])[col] + [row[key]])[-12:]
-                for col, key in enumerate(("speed_dl_kb", "speed_ul_kb"))
-            ] for row in stats_list
-        }
+        samples = {}
+        for row in stats_list:
+            key = (row["pid"], row["exe_path"])
+            dl_history, ul_history = self.samples.get(key, ([], []))
+            samples[key] = (
+                dl_history[-11:] + [row["speed_dl_kb"]],
+                ul_history[-11:] + [row["speed_ul_kb"]],
+            )
+        self.samples = samples
         self._cached_data = stats_list
+        if self.isVisible():
+            self._apply_filter()
+
+    def showEvent(self, event):
+        super().showEvent(event)
         self._apply_filter()
 
     def _apply_filter(self):
         query = self.search_edit.text().strip().lower()
+        mode = self.filter_combo.currentData()
         filtered = []
         for item in self._cached_data:
-            mode = self.filter_combo.currentData()
             if mode == "filter_blocked" and not item.get("block_mode"):
                 continue
             if mode == "filter_limited" and not (item.get("dl_limit_kbps") or item.get("ul_limit_kbps")):
@@ -384,118 +406,75 @@ class MonitorView(QWidget):
         self._populate_table(filtered)
 
     def _populate_table(self, items: List[Dict[str, Any]]):
-        selected_pid = self._selected_item_data["pid"] if self._selected_item_data else None
+        selected = self._selected_item_data
+        selected_key = (selected["pid"], selected["exe_path"]) if selected else None
+        selection_model = self.table.selectionModel()
+        selected_indexes = selection_model.selectedIndexes()
+        previous_row = selected_indexes[0].row() if selected_indexes else None
+        selected_row = None
+        display_rows = []
 
-        self.table.setUpdatesEnabled(False)
-        self.table.blockSignals(True)
-        try:
+        with QSignalBlocker(self.table):
+            self._visible_data = items
             if self.table.rowCount() != len(items):
                 self.table.setRowCount(len(items))
 
-            self.table.clearSelection()
-            for row_idx, item in enumerate(items):
-                pid = item["pid"]
-                name = item["name"]
-                exe_path = item["exe_path"]
-                services = ", ".join(item.get("services", [])) or "-"
+            for row, item in enumerate(items):
+                key = (item["pid"], item["exe_path"])
+                if key == selected_key:
+                    selected_row = row
 
-                dl_str = self.translator.format_speed(item["speed_dl_kb"])
-                ul_str = self.translator.format_speed(item["speed_ul_kb"])
-                sess_str = self.translator.format_bytes(item["session_dl"] + item["session_ul"])
-                today_str = self.translator.format_bytes(item["today_total"])
-                rule_badge_str, rule_color = self._format_rule_badge(item)
+                previous = self._display_rows[row] if row < len(self._display_rows) else None
+                badge, badge_color = self._format_rule_badge(item)
+                labels = (
+                    item["name"], str(item["pid"]), ", ".join(item.get("services", [])) or "-",
+                    self.translator.format_speed(item["speed_dl_kb"]),
+                    self.translator.format_speed(item["speed_ul_kb"]),
+                    self.translator.format_bytes(item["session_dl"] + item["session_ul"]),
+                    self.translator.format_bytes(item["today_total"]), badge,
+                )
+                charts = self.samples[key]
+                state = (item["exe_path"], labels, charts, badge_color)
+                display_rows.append(state)
+                if state == previous:
+                    continue
 
-                # Col 0: App Name & Icon
-                item_name = self.table.item(row_idx, 0)
-                if not item_name:
-                    item_name = QTableWidgetItem(name)
-                    icon = self.process_mapper.get_process_icon(exe_path)
-                    if icon:
-                        item_name.setIcon(icon)
-                    self.table.setItem(row_idx, 0, item_name)
+                for column, label in enumerate(labels):
+                    if previous is not None and label == previous[1][column]:
+                        continue
+                    cell = self.table.item(row, column)
+                    if cell is None:
+                        cell = QTableWidgetItem(label)
+                        if column in (1, 7):
+                            cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                        elif 3 <= column <= 6:
+                            cell.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                        self.table.setItem(row, column, cell)
+                    else:
+                        cell.setText(label)
+                    if column == 7:
+                        cell.setToolTip(label)
+
+                if previous is None or previous[0] != item["exe_path"]:
+                    icon = self.process_mapper.get_process_icon(item["exe_path"])
+                    self.table.item(row, 0).setIcon(icon or QIcon())
+
+                for index, samples in enumerate(charts):
+                    if previous is None or previous[2][index] != samples:
+                        self.table.item(row, index + 3).setData(Qt.ItemDataRole.UserRole, samples)
+                if previous is None or previous[3] != badge_color:
+                    self.table.item(row, 7).setForeground(badge_color)
+
+            self._display_rows = display_rows
+            if selected_row != previous_row:
+                if selected_row is None:
+                    self.table.clearSelection()
                 else:
-                    if item_name.text() != name:
-                        item_name.setText(name)
-                        icon = self.process_mapper.get_process_icon(exe_path)
-                        if icon:
-                            item_name.setIcon(icon)
-                item_name.setData(Qt.ItemDataRole.UserRole, item)
+                    scrollbar = self.table.verticalScrollBar()
+                    position = scrollbar.value()
+                    self.table.selectRow(selected_row)
+                    scrollbar.setValue(position)
 
-                # Col 1: PID
-                item_pid = self.table.item(row_idx, 1)
-                if not item_pid:
-                    item_pid = QTableWidgetItem(str(pid))
-                    item_pid.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                    self.table.setItem(row_idx, 1, item_pid)
-                elif item_pid.text() != str(pid):
-                    item_pid.setText(str(pid))
-
-                # Col 2: Services
-                item_svc = self.table.item(row_idx, 2)
-                if not item_svc:
-                    item_svc = QTableWidgetItem(services)
-                    self.table.setItem(row_idx, 2, item_svc)
-                elif item_svc.text() != services:
-                    item_svc.setText(services)
-
-                # Col 3: DL Speed
-                item_dl = self.table.item(row_idx, 3)
-                if not item_dl:
-                    item_dl = QTableWidgetItem(dl_str)
-                    item_dl.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                    self.table.setItem(row_idx, 3, item_dl)
-                elif item_dl.text() != dl_str:
-                    item_dl.setText(dl_str)
-                item_dl.setForeground(QColor("#4ECA83") if item["speed_dl_kb"] > 0.1 else QColor("#8C8C8C"))
-
-                # Col 4: UL Speed
-                item_ul = self.table.item(row_idx, 4)
-                if not item_ul:
-                    item_ul = QTableWidgetItem(ul_str)
-                    item_ul.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                    self.table.setItem(row_idx, 4, item_ul)
-                elif item_ul.text() != ul_str:
-                    item_ul.setText(ul_str)
-                item_ul.setForeground(QColor("#4CC2FF") if item["speed_ul_kb"] > 0.1 else QColor("#8C8C8C"))
-
-                history = self.samples.get((pid, exe_path), [[], []])
-                item_dl.setData(Qt.ItemDataRole.UserRole, history[0])
-                item_ul.setData(Qt.ItemDataRole.UserRole, history[1])
-
-                # Col 5: Session Total
-                item_sess = self.table.item(row_idx, 5)
-                if not item_sess:
-                    item_sess = QTableWidgetItem(sess_str)
-                    item_sess.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                    self.table.setItem(row_idx, 5, item_sess)
-                elif item_sess.text() != sess_str:
-                    item_sess.setText(sess_str)
-
-                # Col 6: Today's Total
-                item_today = self.table.item(row_idx, 6)
-                if not item_today:
-                    item_today = QTableWidgetItem(today_str)
-                    item_today.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                    self.table.setItem(row_idx, 6, item_today)
-                elif item_today.text() != today_str:
-                    item_today.setText(today_str)
-
-                # Col 7: Rule Badge
-                item_rule = self.table.item(row_idx, 7)
-                if not item_rule:
-                    item_rule = QTableWidgetItem(rule_badge_str)
-                    item_rule.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                    self.table.setItem(row_idx, 7, item_rule)
-                elif item_rule.text() != rule_badge_str:
-                    item_rule.setText(rule_badge_str)
-                item_rule.setForeground(rule_color)
-
-                # Restore selection if PID matches
-                if selected_pid and pid == selected_pid:
-                    self.table.selectRow(row_idx)
-        finally:
-            self.table.blockSignals(False)
-            self.table.setUpdatesEnabled(True)
         self._on_row_selected()
 
     def _format_rule_badge(self, item: Dict[str, Any]) -> tuple:
@@ -526,21 +505,20 @@ class MonitorView(QWidget):
         return (text, color)
 
     def _on_row_selected(self):
-        sel_items = self.table.selectedItems()
-        if not sel_items:
+        selected_indexes = self.table.selectionModel().selectedIndexes()
+        if not selected_indexes:
             self.lbl_details_title.setText(self.translator.tr("details_title"))
             self._selected_item_data = None
             self._update_action_buttons()
-            self._update_connection_details([])
+            if self.details_toggle.isChecked():
+                self._update_connection_details([])
             return
 
-        first_item = self.table.item(sel_items[0].row(), 0)
-        if first_item:
-            self._selected_item_data = first_item.data(Qt.ItemDataRole.UserRole)
-            self._update_action_buttons()
-            if self._selected_item_data:
-                self.lbl_details_title.setText(f"{self.translator.tr('details_title')} {self._selected_item_data['name']} (PID: {self._selected_item_data['pid']})")
-                self._update_connection_details(self._selected_item_data.get("connections", []))
+        self._selected_item_data = self._visible_data[selected_indexes[0].row()]
+        self._update_action_buttons()
+        self.lbl_details_title.setText(f"{self.translator.tr('details_title')} {self._selected_item_data['name']} (PID: {self._selected_item_data['pid']})")
+        if self.details_toggle.isChecked():
+            self._update_connection_details(self._selected_item_data.get("connections", []))
 
     def _update_action_buttons(self):
         has_sel = self._selected_item_data is not None
@@ -565,20 +543,32 @@ class MonitorView(QWidget):
             )
 
     def _update_connection_details(self, connections: List[Dict[str, Any]]):
-        self.empty_icon.setVisible(not connections)
-        self.usage_summary.setVisible(not connections)
-        self.empty_connections.setVisible(not connections)
-        self.conn_table.setRowCount(len(connections))
-        for row_idx, c in enumerate(connections):
-            proto = c.get("proto", "TCP")
-            laddr = f"{c['laddr'][0]}:{c['laddr'][1]}" if c.get("laddr") else "-"
-            raddr = f"{c['raddr'][0]}:{c['raddr'][1]}" if c.get("raddr") else "-"
-            status = c.get("status", "-")
+        if self._connections == connections:
+            return
+        self._connections = connections
+        def endpoint(address):
+            return f"{address[0]}:{address[1]}" if address else "-"
 
-            self.conn_table.setItem(row_idx, 0, QTableWidgetItem(proto))
-            self.conn_table.setItem(row_idx, 1, QTableWidgetItem(laddr))
-            self.conn_table.setItem(row_idx, 2, QTableWidgetItem(raddr))
-            self.conn_table.setItem(row_idx, 3, QTableWidgetItem(status))
+        rows = sorted(
+            (c.get("proto", "TCP"), endpoint(c.get("laddr")), endpoint(c.get("raddr")), c.get("status", "-"))
+            for c in connections
+        )
+        previous_rows = self._connection_rows
+        self._connection_rows = rows
+        if len(previous_rows) != len(rows):
+            self.conn_table.setRowCount(len(rows))
+        self.empty_icon.setVisible(not rows)
+        self.usage_summary.setVisible(not rows)
+        self.empty_connections.setVisible(not rows)
+        for row, labels in enumerate(rows):
+            previous = previous_rows[row] if row < len(previous_rows) else None
+            if previous == labels:
+                continue
+            for column, label in enumerate(labels):
+                if previous is None:
+                    self.conn_table.setItem(row, column, QTableWidgetItem(label))
+                elif previous[column] != label:
+                    self.conn_table.item(row, column).setText(label)
 
     # ==========================================
     # App Actions

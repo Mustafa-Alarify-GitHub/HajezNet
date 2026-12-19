@@ -13,6 +13,7 @@ analysis = Analysis(
         (str(payload), "payload"),
         (str(icon), "assets"),
         (str(installer_dir / "setup.qss"), "."),
+        (str(installer_dir / "windows_uninstall.ps1"), "."),
         (str(installer_dir / "setup-hero.png"), "."),
     ],
 )

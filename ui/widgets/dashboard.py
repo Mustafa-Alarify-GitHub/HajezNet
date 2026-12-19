@@ -1,6 +1,7 @@
 """Painted dashboard surfaces and the HajezNet window caption."""
 import math
-from PySide6.QtCore import Qt, QRectF, QSize
+from functools import lru_cache
+from PySide6.QtCore import Qt, QPointF, QRectF, QSize
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QIcon, QPixmap, QFont
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QPushButton,
                                QStyledItemDelegate, QStyleOptionViewItem, QStyle)
@@ -112,6 +113,37 @@ class Waves(QFrame):
         p.end()
 
 
+@lru_cache(maxsize=256)
+def _sparkline(samples, download, device_pixel_ratio):
+    pixmap = QPixmap(math.ceil(32 * device_pixel_ratio), math.ceil(14 * device_pixel_ratio))
+    pixmap.setDevicePixelRatio(device_pixel_ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    if not any(samples):
+        painter.setPen(QPen(QColor("#8191a5"), 1))
+        painter.drawLine(QPointF(1, 13), QPointF(31, 13))
+    else:
+        color = QColor("#24b36a" if download else "#318ef2")
+        painter.setPen(QPen(color, 1))
+        path = QPainterPath()
+        peak = max(1, *samples)
+        for index, value in enumerate((0,) * (12 - len(samples)) + samples):
+            x = 1 + index * 30 / 11
+            y = 13 - value / peak * 12
+            if index:
+                path.lineTo(x, y)
+            else:
+                path.moveTo(x, y)
+        painter.drawPath(path)
+        path.lineTo(31, 13)
+        path.closeSubpath()
+        color.setAlpha(80)
+        painter.fillPath(path, color)
+    painter.end()
+    return pixmap
+
+
 class TrafficCell(QStyledItemDelegate):
     def paint(self, painter, option, index):
         opt = QStyleOptionViewItem(option)
@@ -121,10 +153,10 @@ class TrafficCell(QStyledItemDelegate):
         style = opt.widget.style() if opt.widget else QApplication.style()
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
         painter.save()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(option.rect).adjusted(5, 3, -5, -3)
         light = QApplication.instance().property("hajezTheme") == "light"
         if index.column() == 7:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             color = index.data(Qt.ItemDataRole.ForegroundRole).color()
             bg = QColor(color)
             bg.setAlpha(32)
@@ -138,26 +170,12 @@ class TrafficCell(QStyledItemDelegate):
             rect = box.adjusted(3,0,-12,0)
         else:
             samples = index.data(Qt.ItemDataRole.UserRole) or []
-            width = 30
-            chart = QRectF(rect.right()-width, rect.center().y()-6, width, 12)
-            color = QColor("#24b36a" if index.column() == 3 else "#318ef2")
-            painter.setPen(QPen(color if any(samples) else QColor("#8191a5"), 1))
-            path = QPainterPath()
-            peak = max([1, *samples])
-            for i, v in enumerate(([0] * 12 + samples)[-12:]):
-                x = chart.left()+i*width/11
-                y = chart.bottom()-v/peak*chart.height()
-                if i:
-                    path.lineTo(x,y)
-                else:
-                    path.moveTo(x,y)
-            painter.drawPath(path)
-            path.lineTo(chart.right(),chart.bottom())
-            path.closeSubpath()
-            color.setAlpha(80)
-            painter.fillPath(path,color)
-            rect.setRight(chart.left()-3)
+            chart_left = rect.right() - 30
+            pixmap = _sparkline(tuple(samples), index.column() == 3, painter.device().devicePixelRatioF())
+            painter.drawPixmap(QPointF(chart_left - 1, rect.center().y() - 7), pixmap)
+            rect.setRight(chart_left - 3)
         painter.setPen(QColor("#182c46" if light else "#edf3ff"))
+        text = opt.fontMetrics.elidedText(text, Qt.TextElideMode.ElideRight, max(0, int(rect.width())))
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
         painter.restore()
 

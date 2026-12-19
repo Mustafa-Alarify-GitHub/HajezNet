@@ -6,11 +6,68 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: hajeznet-website
+
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  build-downloads:
+    runs-on: windows-latest
     steps:
-      - name: Deploy HajezNet Website via SSH
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install build dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build Windows executables
+        run: python build.py
+
+      - name: Generate website downloads and metadata
+        run: python package_release.py
+
+      - name: Upload website with generated downloads
+        uses: actions/upload-artifact@v4
+        with:
+          name: hajeznet-website
+          path: website/
+          if-no-files-found: error
+          compression-level: 0
+
+  deploy:
+    needs: build-downloads
+    runs-on: ubuntu-latest
+    env:
+      STAGING_DIR: /var/www/hajeznet/.deploy-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Download website from this build
+        uses: actions/download-artifact@v4
+        with:
+          name: hajeznet-website
+          path: website
+
+      - name: Upload website to server staging directory
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: 22
+          source: website
+          target: ${{ env.STAGING_DIR }}
+          command_timeout: 20m
+
+      - name: Publish website and downloads via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -18,13 +75,19 @@ jobs:
           password: ${{ secrets.SERVER_PASSWORD }}
           port: 22
           script: |
-            set -e
-            git config --global --add safe.directory /var/www/hajeznet
-            if [ ! -d /var/www/hajeznet/.git ]; then
-              echo "Error: /var/www/hajeznet is not cloned yet. Run git clone on the server first."
-              exit 1
-            fi
-            cd /var/www/hajeznet
-            git config core.fileMode false
-            git pull origin main
-            chown -R www-data:www-data /var/www/hajeznet/website
+            set -eu
+            staging_dir='${{ env.STAGING_DIR }}'
+            staged_website="$staging_dir/website"
+            website_dir=/var/www/hajeznet/website
+            test -s "$staged_website/downloads/HajezNet-Setup.exe"
+            test -s "$staged_website/assets/js/download-config.js"
+            chown -R www-data:www-data "$staged_website"
+
+            mkdir -p "$website_dir/downloads"
+            mv -- "$staged_website/downloads/"* "$website_dir/downloads/"
+            rmdir "$staged_website/downloads"
+
+            mv -- "$staged_website/assets/js/download-config.js" "$staging_dir/"
+            cp -a -- "$staged_website/." "$website_dir/"
+            mv -- "$staging_dir/download-config.js" "$website_dir/assets/js/"
+            rm -rf -- "$staging_dir"

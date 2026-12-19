@@ -35,7 +35,6 @@ from core.saver import Saver
 from ui.views.rule_history import RuleHistory
 from core.admin import is_admin, request_admin_elevation
 from core.traffic_engine import TrafficEngine
-from core.network_profiles import NetworkProfileManager
 from core.firewall import FirewallManager
 from db.storage import Storage
 
@@ -48,7 +47,7 @@ class MainWindow(QMainWindow):
         self.translator = Translator.get_instance()
         self.storage = Storage.get_instance()
         self.firewall = FirewallManager.get_instance()
-        self.net_mgr = NetworkProfileManager.get_instance()
+        self._connection = None
         self.traffic_engine = TrafficEngine.get_instance()
 
         self.saver = Saver(self.storage, self.firewall)
@@ -271,19 +270,14 @@ class MainWindow(QMainWindow):
         self.tray_mgr = SystemTrayManager(self)
         self.tray_mgr.update_whitelist_state(self._whitelist_mode)
 
+        self.traffic_engine.stats_updated.connect(self._on_stats_updated)
+        self.traffic_engine.quota_alert.connect(self._on_quota_alert)
+        self.traffic_engine.network_profile_updated.connect(self._on_network_profile_updated)
         self.traffic_engine.start()
-        aggregator = self.traffic_engine._aggregator_thread
-        aggregator.stats_updated.connect(self._on_stats_updated)
-        aggregator.quota_alert.connect(self._on_quota_alert)
 
-        # 5. Periodic Network & Profile Checker (every 4 seconds)
-        self.net_timer = QTimer(self)
-        self.net_timer.timeout.connect(self._check_network_profile)
         self.trial_timer = QTimer(self)
         self.trial_timer.timeout.connect(self.sync_saver)
         self.trial_timer.start(500)
-        self.net_timer.start(4000)
-        self._check_network_profile()
 
     def _switch_theme(self):
         combo = self.view_settings.combo_theme
@@ -333,32 +327,36 @@ class MainWindow(QMainWindow):
             item.setIcon(symbol_icon(code, "#6598c8"))
             item.setText(self.translator.tr(key))
         self._update_whitelist_button_style()
+        if self._connection:
+            self._update_connection_badge(self._connection)
 
     def _on_sidebar_changed(self, row: int):
         self.stack.setCurrentIndex(row)
         if row == 2:
             self.view_analytics.refresh()
 
-    def _on_stats_updated(self, stats_list: List[Dict[str, Any]], dl_speed: float, ul_speed: float):
+    def _on_stats_updated(self, stats_list: List[Dict[str, Any]], dl_speed: float, ul_speed: float,
+                          session_totals: tuple, today_totals: tuple):
         # Update header speed badges
-        dl_str = self.translator.format_speed(dl_speed)
-        ul_str = self.translator.format_speed(ul_speed)
-        self.lbl_dl_badge.setText(f"↓  DL: {dl_str}")
-        self.lbl_ul_badge.setText(f"↑  UL: {ul_str}")
-
-        # Update Live Monitor View
-        self.view_monitor.update_data(stats_list)
-        dl, ul = self.traffic_engine.session_totals
-        for key, value in (("col_session", dl + ul), ("session_dl", dl), ("session_ul", ul)):
-            self.view_monitor.metrics[key][1].setText(self.translator.format_bytes(value))
-        if not self.traffic_engine.windivert_active:
+        if self.traffic_engine.windivert_active:
+            dl_str = self.translator.format_speed(dl_speed)
+            ul_str = self.translator.format_speed(ul_speed)
+            self.lbl_dl_badge.setText(f"↓  DL: {dl_str}")
+            self.lbl_ul_badge.setText(f"↑  UL: {ul_str}")
+            for badge in (self.lbl_dl_badge, self.lbl_ul_badge):
+                badge.setToolTip("")
+        else:
             for badge in (self.lbl_dl_badge, self.lbl_ul_badge):
                 badge.setText("—")
                 badge.setToolTip(self.translator.tr("capture_off"))
 
+        # Update Live Monitor View
+        self.view_monitor.update_data(stats_list)
+        dl, ul = session_totals
+        for key, value in (("col_session", dl + ul), ("session_dl", dl), ("session_ul", ul)):
+            self.view_monitor.metrics[key][1].setText(self.translator.format_bytes(value))
         # Update Floating Mini-Widget
-        today_dl, today_ul = self.storage.get_today_total_traffic()
-        today_total = today_dl + today_ul
+        today_total = sum(today_totals)
         self.floating_widget.update_stats(dl_speed, ul_speed, today_total)
         self.view_monitor.usage_summary.setText(
             f"{self.lbl_dl_badge.text()}      {self.lbl_ul_badge.text()}\n"
@@ -380,9 +378,7 @@ class MainWindow(QMainWindow):
         is_warn = (alert_type != "info")
         self.tray_mgr.show_notification("HajezNet Data Alert", msg, is_warning=is_warn)
 
-    def _check_network_profile(self):
-        info = self.net_mgr.check_and_apply_auto_profile()
-        conn = info["connection"]
+    def _update_connection_badge(self, conn):
         ssid = conn["ssid"]
         med = conn["medium"]
 
@@ -397,11 +393,17 @@ class MainWindow(QMainWindow):
                                   f' &nbsp;<span style="color:#2aad69">{status} · ●</span>')
             self.lbl_ssid.setToolTip(f"{ssid} ({med}) · {conn.get('ip_address', '')}")
 
-        # Auto-engage Whitelist Mode if connecting to configured Hotspot
+    def _on_network_profile_updated(self, info):
+        self._connection = info["connection"]
+        self._update_connection_badge(self._connection)
+        if not info["changed"]:
+            return
+
+        ssid = self._connection["ssid"]
         skipped = self.storage.get_setting("saver_skipped", None)
-        if info["changed"] and skipped and skipped != ssid:
+        if skipped and skipped != ssid:
             self.storage.set_setting("saver_skipped", None)
-        if info["changed"] and info["should_whitelist"] and not self._whitelist_mode and skipped != ssid:
+        if info["should_whitelist"] and not self._whitelist_mode and skipped != ssid:
             self.toggle_whitelist_mode(network=ssid)
 
     def show_rule_history(self, path=""):

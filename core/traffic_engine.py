@@ -16,9 +16,10 @@ import socket
 import logging
 import threading
 from collections import defaultdict
+from datetime import date
 from typing import Dict, Tuple, Optional, Any, List
 
-from PySide6.QtCore import QThread, Signal, QObject
+from PySide6.QtCore import QThread, Signal, QObject, Qt
 
 from core.process_mapper import ProcessMapper
 from core.network_profiles import NetworkProfileManager
@@ -199,7 +200,8 @@ class AggregatorWorker(QThread):
     Unified high-performance telemetry worker running at 1 Hz (1000ms).
     Computes delta throughput, maintains in-memory DB caches, and updates the UI cleanly.
     """
-    stats_updated = Signal(list, float, float)
+    stats_updated = Signal(list, float, float, tuple, tuple)
+    network_profile_updated = Signal(dict)
     quota_alert = Signal(str, str)
 
     def __init__(self, engine: "TrafficEngine"):
@@ -207,14 +209,16 @@ class AggregatorWorker(QThread):
         self.engine = engine
         self._running = True
         self._last_quota_check = 0.0
+        self._quota_day = None
         self._alerted_80 = False
         self._alerted_100 = False
 
     def run(self):
-        last_calc_time = time.time()
+        last_calc_time = time.monotonic()
+        last_connection = None
 
         while self._running:
-            now = time.time()
+            now = time.monotonic()
             dt = max(0.001, now - last_calc_time)
             last_calc_time = now
 
@@ -255,7 +259,11 @@ class AggregatorWorker(QThread):
                 total_dl_speed = 0.0
                 total_ul_speed = 0.0
 
-                current_conn = self.engine.net_mgr.get_current_connection()
+                profile = self.engine.net_mgr.check_and_apply_auto_profile()
+                current_conn = profile["connection"]
+                if current_conn != last_connection:
+                    self.network_profile_updated.emit(profile)
+                    last_connection = current_conn
                 current_ssid = current_conn.get("ssid", "Default")
 
                 self.engine.storage.record_traffic_delta([
@@ -264,6 +272,7 @@ class AggregatorWorker(QThread):
                     for pid, info in active_procs.items() if info.exe_path
                 ])
                 today = self.engine.storage.get_all_today_traffic()
+                today_totals = (sum(dl for dl, _ in today.values()), sum(ul for _, ul in today.values()))
                 self.engine.session_totals = (sum(self.engine.session_dl.values()), sum(self.engine.session_ul.values()))
 
                 for pid, pinfo in active_procs.items():
@@ -303,15 +312,17 @@ class AggregatorWorker(QThread):
                         "is_whitelisted": is_whitelisted
                     })
 
-                # Sort by active speed descending
-                stats_list.sort(key=lambda x: (x["speed_dl_kb"] + x["speed_ul_kb"]), reverse=True)
+                # Keep equally active processes in a stable order across system snapshots.
+                stats_list.sort(key=lambda row: (-(row["speed_dl_kb"] + row["speed_ul_kb"]), row["pid"]))
 
                 # Emit stats to UI
-                self.stats_updated.emit(stats_list, total_dl_speed, total_ul_speed)
+                self.stats_updated.emit(
+                    stats_list, total_dl_speed, total_ul_speed, self.engine.session_totals, today_totals
+                )
 
                 # 8. Check quotas and spikes every 10 seconds
                 if now - self._last_quota_check >= 10.0:
-                    self._check_quotas(current_ssid, total_dl_speed, total_ul_speed)
+                    self._check_quotas(today_totals, total_dl_speed, total_ul_speed)
                     self._last_quota_check = now
 
             except Exception as e:
@@ -320,26 +331,34 @@ class AggregatorWorker(QThread):
             # 1 Hz smooth cadence (Windows Task Manager standard)
             self.msleep(1000)
 
-    def _check_quotas(self, ssid: str, dl_speed: float, ul_speed: float):
-        spike_threshold = float(self.engine.storage.get_setting("spike_alert_threshold_kbps", 5000))
-        if (dl_speed + ul_speed) > spike_threshold:
-            self.quota_alert.emit(
-                "spike",
-                f"Traffic Spike Detected: {dl_speed + ul_speed:.1f} KB/s total transfer rate!"
-            )
+    def _check_quotas(self, today_totals: Tuple[int, int], dl_speed: float, ul_speed: float):
+        storage = self.engine.storage
+        if storage.get_setting("spike_alert_enabled", False):
+            spike_threshold = float(storage.get_setting("spike_alert_threshold_kbps", 5000))
+            speed = dl_speed + ul_speed
+            if spike_threshold > 0 and speed > spike_threshold:
+                self.quota_alert.emit("spike", f"Traffic Spike Detected: {speed:.1f} KB/s total transfer rate!")
 
-        daily_cap_mb = float(self.engine.storage.get_setting("daily_cap_mb", 0))
-        if daily_cap_mb > 0:
-            today_dl, today_ul = self.engine.storage.get_today_total_traffic()
-            used_mb = (today_dl + today_ul) / (1024.0 * 1024.0)
-            ratio = used_mb / daily_cap_mb
+        if not storage.get_setting("daily_cap_alert_enabled", False):
+            return
+        daily_cap_mb = float(storage.get_setting("daily_cap_mb", 1000))
+        if daily_cap_mb <= 0:
+            return
 
-            if ratio >= 1.0 and not self._alerted_100:
-                self.quota_alert.emit("critical", f"Daily Data Quota Exceeded! ({used_mb:.1f} MB / {daily_cap_mb:.0f} MB)")
-                self._alerted_100 = True
-            elif ratio >= 0.8 and not self._alerted_80:
-                self.quota_alert.emit("warning", f"Daily Data Quota 80% Reached: ({used_mb:.1f} MB / {daily_cap_mb:.0f} MB)")
-                self._alerted_80 = True
+        today = date.today()
+        if today != self._quota_day:
+            self._quota_day = today
+            self._alerted_80 = False
+            self._alerted_100 = False
+
+        used_mb = sum(today_totals) / (1024.0 * 1024.0)
+        ratio = used_mb / daily_cap_mb
+        if ratio >= 1.0 and not self._alerted_100:
+            self.quota_alert.emit("critical", f"Daily Data Quota Exceeded! ({used_mb:.1f} MB / {daily_cap_mb:.0f} MB)")
+            self._alerted_100 = True
+        elif 0.8 <= ratio < 1.0 and not self._alerted_80:
+            self.quota_alert.emit("warning", f"Daily Data Quota 80% Reached: ({used_mb:.1f} MB / {daily_cap_mb:.0f} MB)")
+            self._alerted_80 = True
 
     def stop(self):
         self._running = False
@@ -348,6 +367,9 @@ class AggregatorWorker(QThread):
 
 class TrafficEngine(QObject):
     _instance = None
+    stats_updated = Signal(list, float, float, tuple, tuple)
+    network_profile_updated = Signal(dict)
+    quota_alert = Signal(str, str)
 
     def __init__(self):
         super().__init__()
@@ -397,6 +419,10 @@ class TrafficEngine(QObject):
 
         # 2. Start Unified Aggregator QThread
         self._aggregator_thread = AggregatorWorker(self)
+        queued = Qt.ConnectionType.QueuedConnection
+        self._aggregator_thread.stats_updated.connect(self.stats_updated, queued)
+        self._aggregator_thread.network_profile_updated.connect(self.network_profile_updated, queued)
+        self._aggregator_thread.quota_alert.connect(self.quota_alert, queued)
         self._aggregator_thread.start()
 
     def shutdown(self):

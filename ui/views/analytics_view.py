@@ -326,10 +326,12 @@ class AnalyticsView(QWidget):
         self.chart_trend.set_data(trend_data)
 
         # Load Quota Progress
-        daily_cap_mb = float(self.storage.get_setting("daily_cap_mb", 1000))
+        cap_enabled = self.storage.get_setting("daily_cap_alert_enabled", False)
+        daily_cap_mb = float(self.storage.get_setting("daily_cap_mb", 1000)) if cap_enabled else 0
         today_dl, today_ul = self.storage.get_today_total_traffic(ssid=selected_ssid)
         used_mb = (today_dl + today_ul) / (1024.0 * 1024.0)
 
+        self.progress_quota.setVisible(daily_cap_mb > 0)
         if daily_cap_mb > 0:
             pct = min(100, int((used_mb / daily_cap_mb) * 100))
             self.progress_quota.setValue(pct)
@@ -344,4 +346,6 @@ class AnalyticsView(QWidget):
                 self.progress_quota.setStyleSheet("QProgressBar::chunk { background-color: #2ECC71; border-radius: 4px; }")
         else:
             self.progress_quota.setValue(0)
-            self.lbl_quota_stats.setText(f"{self.translator.tr('quota_used')}: {used_mb:.1f} MB (No Cap Set)")
+            self.lbl_quota_stats.setText(
+                f"{self.translator.tr('quota_used')}: {used_mb:.1f} MB · {self.translator.tr('quota_disabled')}"
+            )

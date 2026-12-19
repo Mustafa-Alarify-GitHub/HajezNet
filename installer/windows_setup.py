@@ -6,6 +6,7 @@ creates Desktop & Start Menu shortcuts, optional auto-start (--minimized),
 and registers HajezNet cleanly in Windows Add/Remove Programs.
 """
 
+import json
 import os
 import sys
 import shutil
@@ -48,22 +49,35 @@ def create_shortcut(target: Path, link_path: Path, args: str = "", icon: Path = 
     )
 
 
-def write_uninstaller(install_dir: Path, start_menu_dir: Path, desktop_lnk: Path, startup_lnk: Path):
+def write_uninstaller(install_dir: Path, installed_files: list[Path], start_menu_dir: Path,
+                      desktop_lnk: Path, startup_lnk: Path):
     uninstall_cmd = install_dir / "Uninstall-HajezNet.cmd"
+    uninstall_script = uninstall_cmd.with_suffix(".ps1")
+    directories = {parent for path in installed_files for parent in path.parents if parent != Path(".")}
+    manifest = {
+        "files": [str(path) for path in installed_files],
+        "directories": [str(path) for path in sorted(directories, key=lambda path: (-len(path.parts), str(path)))],
+        "shortcuts": [str(path) for path in (
+            desktop_lnk, startup_lnk, start_menu_dir / "HajezNet — حاجز نت.lnk",
+            start_menu_dir / "HajezNet Rescue (إنقاذ الشبكة).lnk",
+        )],
+        "startMenu": str(start_menu_dir),
+    }
+    script = resource_path("windows_uninstall.ps1").read_text(encoding="utf-8")
+    uninstall_script.write_text(
+        f"$manifest = @'\n{json.dumps(manifest)}\n'@ | ConvertFrom-Json\n\n{script}",
+        encoding="utf-8-sig",
+    )
     uninstall_cmd.write_text(
-        "@echo off\r\n"
-        "echo Removing HajezNet...\r\n"
-        "taskkill /F /IM HajezNet.exe >nul 2>&1\r\n"
-        f'if exist "{install_dir}\\HajezNetRescue.exe" (\r\n'
-        "  echo Note: Run HajezNetRescue.exe before uninstalling if you want to revert firewall rules.\r\n"
-        ")\r\n"
-        f'del /F /Q "{desktop_lnk}" >nul 2>&1\r\n'
-        f'del /F /Q "{startup_lnk}" >nul 2>&1\r\n'
-        f'rmdir /S /Q "{start_menu_dir}" >nul 2>&1\r\n'
-        'reg delete "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\HajezNet" /f >nul 2>&1\r\n'
-        f'start "" /min cmd /c "timeout /t 2 /nobreak >nul & rmdir /S /Q \\"{install_dir}\\""\r\n'
-        "exit /b 0\r\n",
-        encoding="utf-8",
+        "@echo off\n"
+        "setlocal DisableDelayedExpansion\n"
+        'set "HAJEZNET_UNINSTALL=%~dp0Uninstall-HajezNet.ps1"\n'
+        'cd /d "%SystemRoot%" || exit /b 1\n'
+        'start "" "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" '
+        '-NoProfile -ExecutionPolicy Bypass -File "%HAJEZNET_UNINSTALL%"\n'
+        "exit /b %errorlevel%\n",
+        encoding="ascii",
+        newline="\r\n",
     )
     return uninstall_cmd
 
@@ -79,7 +93,9 @@ def register_uninstall_entry(install_dir: Path, uninstall_cmd: Path, size_kb: in
             winreg.SetValueEx(key, "URLInfoAbout", 0, winreg.REG_SZ, WEBSITE)
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
             winreg.SetValueEx(key, "DisplayIcon", 0, winreg.REG_SZ, str(install_dir / "HajezNet.exe"))
-            winreg.SetValueEx(key, "UninstallString", 0, winreg.REG_SZ, f'"{uninstall_cmd}"')
+            powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+            uninstall_command = f'"{powershell}" -NoProfile -ExecutionPolicy Bypass -File "{uninstall_cmd.with_suffix(".ps1")}"'
+            winreg.SetValueEx(key, "UninstallString", 0, winreg.REG_SZ, uninstall_command)
             winreg.SetValueEx(key, "EstimatedSize", 0, winreg.REG_DWORD, size_kb)
             winreg.SetValueEx(key, "NoModify", 0, winreg.REG_DWORD, 1)
             winreg.SetValueEx(key, "NoRepair", 0, winreg.REG_DWORD, 1)
@@ -94,6 +110,7 @@ def perform_install(install_dir: Path, desktop_shortcut: bool, start_menu: bool,
 
     install_dir.mkdir(parents=True, exist_ok=True)
     total_bytes = 0
+    installed_files = []
 
     with zipfile.ZipFile(payload_zip, "r") as zf:
         members = [m for m in zf.infolist() if not m.is_dir()]
@@ -107,6 +124,7 @@ def perform_install(install_dir: Path, desktop_shortcut: bool, start_menu: bool,
             out_path.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(member, "r") as src, out_path.open("wb") as dst:
                 shutil.copyfileobj(src, dst)
+            installed_files.append(Path(*rel_parts))
             total_bytes += member.file_size
             if progress_cb:
                 progress_cb(int((idx / total) * 90))
@@ -135,7 +153,7 @@ def perform_install(install_dir: Path, desktop_shortcut: bool, start_menu: bool,
     if autostart:
         create_shortcut(exe_path, startup_lnk, args="--minimized", icon=icon_path)
 
-    uninstall_cmd = write_uninstaller(install_dir, start_menu_dir, desktop_lnk, startup_lnk)
+    uninstall_cmd = write_uninstaller(install_dir, installed_files, start_menu_dir, desktop_lnk, startup_lnk)
     register_uninstall_entry(install_dir, uninstall_cmd, max(1, total_bytes // 1024))
     if progress_cb:
         progress_cb(100)
